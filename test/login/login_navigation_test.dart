@@ -14,10 +14,16 @@ import 'package:krishi_sech/features/login/presentation/pages/otp_page.dart';
 import 'package:krishi_sech/l10n/generated/app_localizations.dart';
 
 class _AuthRepositoryStub implements AuthRepository {
-  _AuthRepositoryStub(this.sendOtpCallback, {this.createDemoSessionCallback});
+  _AuthRepositoryStub(
+    this.sendOtpCallback, {
+    this.createDemoSessionCallback,
+    this.verifyOtpCallback,
+  });
 
   final Future<OtpDispatch> Function(String phone) sendOtpCallback;
   final Future<AuthSession> Function()? createDemoSessionCallback;
+  final Future<AuthSession> Function(String phone, String otp)?
+  verifyOtpCallback;
   int sendOtpCalls = 0;
   int verifyOtpCalls = 0;
   int createDemoSessionCalls = 0;
@@ -47,7 +53,8 @@ class _AuthRepositoryStub implements AuthRepository {
   @override
   Future<AuthSession> verifyOtp(String phone, String otp) {
     verifyOtpCalls += 1;
-    return Future<AuthSession>.error(UnimplementedError());
+    return verifyOtpCallback?.call(phone, otp) ??
+        Future<AuthSession>.error(UnimplementedError());
   }
 }
 
@@ -262,5 +269,68 @@ void main() {
     pending.complete(const OtpDispatch());
     await tester.pumpAndSettle();
     expect(observer.otpPushes, 1);
+  });
+
+  testWidgets('repeated Verify OTP taps submit once and reach Home', (
+    tester,
+  ) async {
+    final pending = Completer<AuthSession>();
+    final repository = _AuthRepositoryStub(
+      (_) async => const OtpDispatch(debugOtp: '123456'),
+      verifyOtpCallback: (_, _) => pending.future,
+    );
+    final controller = await _pumpLogin(tester, repository);
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.pumpAndSettle();
+
+    final verifyButton = find.byKey(const Key('verify_otp_button'));
+    await tester.tap(verifyButton);
+    await tester.tap(verifyButton, warnIfMissed: false);
+    await tester.pump();
+
+    expect(repository.verifyOtpCalls, 1);
+    expect(controller.isLoading, isTrue);
+    pending.complete(
+      const AuthSession(
+        user: AuthUser(
+          id: 'farmer',
+          phone: '+919123456789',
+          name: 'Farmer',
+          preferredLanguage: 'en',
+          isActive: true,
+        ),
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.verifyOtpCalls, 1);
+    expect(controller.isLoading, isFalse);
+    expect(find.text('test-home'), findsOneWidget);
+  });
+
+  testWidgets('Verify OTP timeout clears spinner and offers retry', (
+    tester,
+  ) async {
+    final repository = _AuthRepositoryStub(
+      (_) async => const OtpDispatch(debugOtp: '123456'),
+      verifyOtpCallback: (_, _) =>
+          Future.error(const AuthFailure(AuthFailureType.timeout)),
+    );
+    final controller = await _pumpLogin(tester, repository);
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('verify_otp_button')));
+    await tester.pumpAndSettle();
+
+    expect(controller.isLoading, isFalse);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('The request timed out. Please retry.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.byKey(const Key('verify_otp_button')),
+    );
+    expect(button.onPressed, isNotNull);
   });
 }

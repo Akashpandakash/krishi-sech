@@ -81,9 +81,8 @@ Flutter configuration is supplied at build time:
 # Android emulator
 flutter run --dart-define-from-file=config/development.json
 
-# Physical phone on the same Wi-Fi (replace only the URL at invocation time)
-flutter run --dart-define-from-file=config/development.json \
-  --dart-define=API_BASE_URL=http://MAC_LAN_IP:3000
+# Physical Android phone over USB (stable across Wi-Fi/IP changes)
+./tool/run_physical_android.sh
 
 # Staging
 flutter build apk --dart-define-from-file=config/staging.json
@@ -96,3 +95,25 @@ flutter build appbundle --release \
 Staging and production require HTTPS. Production builds also reject localhost,
 the Android emulator host, private LAN addresses, demo login, and debug OTP.
 No backend secret belongs in a Flutter configuration file.
+
+### Physical Android development over USB
+
+Start the backend in one terminal. It listens on `0.0.0.0:3000` by default:
+
+```bash
+npm run dev
+```
+
+Connect one physical Android phone with USB debugging enabled, then launch from
+a second terminal:
+
+```bash
+./tool/run_physical_android.sh
+```
+
+The script selects the single connected non-emulator device, applies
+`adb reverse tcp:3000 tcp:3000`, verifies the mapping, and runs Flutter with
+`API_BASE_URL=http://127.0.0.1:3000`. Pass a device ID as the first argument if
+more than one physical phone is connected. The emulator continues to use
+`config/development.json` and `10.0.2.2`; staging and production configuration
+are unchanged.

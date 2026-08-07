@@ -23,6 +23,7 @@ class OtpPage extends StatefulWidget {
 
 class _OtpPageState extends State<OtpPage> {
   final _otpController = TextEditingController();
+  bool _isVerifying = false;
 
   @override
   void initState() {
@@ -42,25 +43,33 @@ class _OtpPageState extends State<OtpPage> {
   }
 
   Future<void> _verify() async {
+    if (_isVerifying) return;
     final otp = _otpController.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
       _showFailure(context.l10n.authInvalidOtp);
       return;
     }
+    setState(() => _isVerifying = true);
     final controller = AuthScope.of(context);
     final isDemo =
         AppEnvironment.demoModeEnabled &&
         widget.arguments.phone == '+919999999999';
-    final verified = isDemo
-        ? await controller.verifyDemoOtp(otp)
-        : await controller.verifyOtp(widget.arguments.phone, otp);
-    if (!mounted) return;
-    final failure = controller.failure;
-    if (!verified || failure != null) {
-      _showFailure(_failureMessage(failure), retry: _verify);
-      return;
+    try {
+      final verified = isDemo
+          ? await controller.verifyDemoOtp(otp)
+          : await controller.verifyOtp(widget.arguments.phone, otp);
+      if (!mounted) return;
+      final failure = controller.failure;
+      if (!verified || failure != null) {
+        _showFailure(_failureMessage(failure), retry: _verify);
+        return;
+      }
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+    } finally {
+      if (mounted) setState(() => _isVerifying = false);
     }
-    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
   }
 
   void _showFailure(String message, {VoidCallback? retry}) {
@@ -85,6 +94,7 @@ class _OtpPageState extends State<OtpPage> {
   @override
   Widget build(BuildContext context) {
     final authController = AuthScope.of(context);
+    final isSubmitting = _isVerifying || authController.isLoading;
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.authVerifyOtp)),
       body: SafeArea(
@@ -126,15 +136,15 @@ class _OtpPageState extends State<OtpPage> {
                 ),
                 const SizedBox(height: 24),
                 AppPressable(
-                  enabled: !authController.isLoading,
+                  enabled: !isSubmitting,
                   haptic: AppPressableHaptic.medium,
                   child: FilledButton(
                     key: const Key('verify_otp_button'),
-                    onPressed: authController.isLoading ? null : _verify,
+                    onPressed: isSubmitting ? null : _verify,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(54),
                     ),
-                    child: authController.isLoading
+                    child: isSubmitting
                         ? const SizedBox.square(
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
