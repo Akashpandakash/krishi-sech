@@ -68,6 +68,7 @@ class AiChatController extends ChangeNotifier {
           ChatMessage(
             author: ChatAuthor.assistant,
             text: response.text,
+            provenance: AiMessageProvenance.remote,
             createdAt: DateTime.now(),
           ),
         );
@@ -83,6 +84,7 @@ class AiChatController extends ChangeNotifier {
         ChatMessage(
           author: ChatAuthor.assistant,
           responseType: response,
+          provenance: AiMessageProvenance.local,
           createdAt: DateTime.now(),
         ),
       );
@@ -90,20 +92,25 @@ class AiChatController extends ChangeNotifier {
       return true;
     } catch (_) {
       _failedQuestion = trimmed;
-      final fallback = await repository.generateResponse(
-        question: trimmed,
-        location: locationController.location,
-        weather: weatherController.weather,
-      );
-      _messages.add(
-        ChatMessage(
-          author: ChatAuthor.assistant,
-          responseType: fallback,
-          createdAt: DateTime.now(),
-        ),
-      );
-      await _saveHistory();
-      return true;
+      try {
+        final fallback = await repository.generateResponse(
+          question: trimmed,
+          location: locationController.location,
+          weather: weatherController.weather,
+        );
+        _messages.add(
+          ChatMessage(
+            author: ChatAuthor.assistant,
+            responseType: fallback,
+            provenance: AiMessageProvenance.fallback,
+            createdAt: DateTime.now(),
+          ),
+        );
+        await _saveHistory();
+        return true;
+      } catch (_) {
+        return false;
+      }
     } finally {
       _isTyping = false;
       notifyListeners();

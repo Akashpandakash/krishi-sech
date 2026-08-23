@@ -30,6 +30,7 @@ import 'package:krishi_sech/features/profile/presentation/profile_scope.dart';
 import 'package:krishi_sech/features/notifications/data/repositories/local_app_notification_repository.dart';
 import 'package:krishi_sech/features/notifications/presentation/app_notification_scope.dart';
 import 'package:krishi_sech/features/notifications/presentation/controllers/app_notification_controller.dart';
+import 'package:krishi_sech/core/config/app_environment.dart';
 
 class KrishiSechApp extends StatefulWidget {
   const KrishiSechApp({
@@ -74,9 +75,9 @@ class _KrishiSechAppState extends State<KrishiSechApp> {
   late final bool _ownsSeasonalAdviceController;
   late final AiChatController _aiChatController;
   late final bool _ownsAiChatController;
-  late final CropController _cropController;
+  late CropController _cropController;
   late final bool _ownsCropController;
-  late final CropTaskController _cropTaskController;
+  late CropTaskController _cropTaskController;
   late final bool _ownsCropTaskController;
   late final CropHealthRecordController _cropHealthRecordController;
   late final bool _ownsCropHealthRecordController;
@@ -129,9 +130,26 @@ class _KrishiSechAppState extends State<KrishiSechApp> {
     _ownsNotificationController = widget.notificationController == null;
     _notificationController =
         widget.notificationController ??
-        AppNotificationController(LocalAppNotificationRepository());
+        AppNotificationController(
+          LocalAppNotificationRepository(
+            seedDemoNotifications: AppEnvironment.developmentDemoLoginEnabled,
+          ),
+        );
     if (widget.notificationController == null) {
       _notificationController.load();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant KrishiSechApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.cropController != null &&
+        !identical(widget.cropController, oldWidget.cropController)) {
+      _cropController = widget.cropController!;
+    }
+    if (widget.cropTaskController != null &&
+        !identical(widget.cropTaskController, oldWidget.cropTaskController)) {
+      _cropTaskController = widget.cropTaskController!;
     }
   }
 

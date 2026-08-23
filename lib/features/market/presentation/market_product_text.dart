@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:krishi_sech/features/market/domain/entities/market_product.dart';
+import 'package:krishi_sech/features/my_crop/domain/entities/crop.dart';
+import 'package:krishi_sech/features/my_crop/presentation/crop_asset.dart';
 import 'package:krishi_sech/l10n/l10n.dart';
 
 extension MarketProductText on MarketProduct {
@@ -39,5 +41,12 @@ extension MarketProductText on MarketProduct {
     MarketProductKind.organicFertilizer => Icons.compost,
     MarketProductKind.gardenSprayer => Icons.agriculture,
     MarketProductKind.tomatoSeeds => Icons.eco,
+  };
+
+  String? get visualAssetPath => switch (kind) {
+    MarketProductKind.premiumWheatSeeds => cropAssetPath(CropKind.wheat),
+    MarketProductKind.tomatoSeeds => cropAssetPath(CropKind.tomato),
+    MarketProductKind.organicFertilizer ||
+    MarketProductKind.gardenSprayer => null,
   };
 }

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:krishi_sech/app/router/app_routes.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
+import 'package:krishi_sech/core/config/app_environment.dart';
 import 'package:krishi_sech/l10n/l10n.dart';
 import 'package:krishi_sech/shared/presentation/widgets/app_pressable.dart';
 
@@ -17,7 +18,11 @@ class OnboardingThirdPage extends StatelessWidget {
   }
 
   void _openLanguageSelection(BuildContext context) {
-    Navigator.of(context).pushNamed(AppRoutes.languageSelection);
+    Navigator.of(context).pushNamed(
+      AppEnvironment.forceOnboardingForDebug
+          ? AppRoutes.login
+          : AppRoutes.languageSelection,
+    );
   }
 
   @override
@@ -42,76 +47,93 @@ class OnboardingThirdPage extends StatelessWidget {
                   right: -22,
                   child: _BlurredLeaves(size: 76),
                 ),
-                SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            horizontalPadding,
-                            4,
-                            horizontalPadding,
-                            0,
-                          ),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              key: const Key('onboarding_third_skip'),
-                              onPressed: () => _openLogin(context),
-                              label: Text(context.l10n.skip),
-                              iconAlignment: IconAlignment.end,
-                              icon: const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 19,
+                Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const ClampingScrollPhysics(),
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                horizontalPadding,
+                                4,
+                                horizontalPadding,
+                                0,
+                              ),
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  key: const Key('onboarding_third_skip'),
+                                  onPressed: () => _openLogin(context),
+                                  label: Text(context.l10n.skip),
+                                  iconAlignment: IconAlignment.end,
+                                  icon: const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 19,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: horizontalPadding,
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 720),
-                            child: Column(
-                              children: [
-                                _BrandLogo(compact: compact),
-                                SizedBox(height: compact ? 10 : 16),
-                                const _Heading(),
-                                SizedBox(height: compact ? 10 : 14),
-                                Text(
-                                  context.l10n.onboarding3Description,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodyMedium
-                                      ?.copyWith(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
-                                        height: 1.4,
-                                      ),
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: horizontalPadding,
+                              ),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 720,
                                 ),
-                                SizedBox(height: compact ? 14 : 20),
-                                const _AgricultureWorkflow(),
-                                SizedBox(height: compact ? 14 : 20),
-                                const _FeatureCard(),
-                                const SizedBox(height: 14),
-                                const _InformationBanner(),
-                                const SizedBox(height: 16),
-                                _BottomNavigation(
-                                  onGetStarted: () =>
-                                      _openLanguageSelection(context),
+                                child: Column(
+                                  children: [
+                                    _BrandLogo(compact: compact),
+                                    SizedBox(height: compact ? 10 : 16),
+                                    const _Heading(),
+                                    SizedBox(height: compact ? 10 : 14),
+                                    Text(
+                                      context.l10n.onboarding3Description,
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                            height: 1.4,
+                                          ),
+                                    ),
+                                    SizedBox(height: compact ? 10 : 16),
+                                    _AgricultureWorkflow(compact: compact),
+                                    SizedBox(height: compact ? 10 : 16),
+                                    _FeatureCard(compact: compact),
+                                    SizedBox(height: compact ? 9 : 12),
+                                    _InformationBanner(compact: compact),
+                                    SizedBox(height: compact ? 10 : 14),
+                                  ],
                                 ),
-                                const SizedBox(height: 14),
-                              ],
+                              ),
                             ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPadding,
+                            compact ? 8 : 11,
+                            horizontalPadding,
+                            compact ? 12 : 16,
+                          ),
+                          child: _BottomNavigation(
+                            onGetStarted: () => _openLanguageSelection(context),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             );
@@ -192,7 +214,9 @@ class _Heading extends StatelessWidget {
 }
 
 class _AgricultureWorkflow extends StatelessWidget {
-  const _AgricultureWorkflow();
+  const _AgricultureWorkflow({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +230,7 @@ class _AgricultureWorkflow extends StatelessWidget {
     ];
 
     return AspectRatio(
-      aspectRatio: 1.18,
+      aspectRatio: compact ? 1.42 : 1.3,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final nodeSize = math.min(constraints.maxWidth * 0.19, 76.0);
@@ -215,7 +239,7 @@ class _AgricultureWorkflow extends StatelessWidget {
             constraints.maxHeight / 2,
           );
           final radiusX = constraints.maxWidth * 0.37;
-          final radiusY = constraints.maxHeight * 0.34;
+          final radiusY = constraints.maxHeight * 0.32;
 
           return Stack(
             children: [
@@ -233,7 +257,7 @@ class _AgricultureWorkflow extends StatelessWidget {
                 ),
               Align(
                 alignment: Alignment.center,
-                child: _FarmerPlaceholder(
+                child: _MatureFarmerPortrait(
                   size: math.min(constraints.maxWidth * 0.28, 116),
                 ),
               ),
@@ -363,8 +387,8 @@ class _WorkflowNode extends StatelessWidget {
   }
 }
 
-class _FarmerPlaceholder extends StatelessWidget {
-  const _FarmerPlaceholder({required this.size});
+class _MatureFarmerPortrait extends StatelessWidget {
+  const _MatureFarmerPortrait({required this.size});
 
   final double size;
 
@@ -385,17 +409,95 @@ class _FarmerPlaceholder extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(
-        Icons.person_rounded,
-        color: AppColors.primaryDark,
-        size: size * 0.68,
+      child: Padding(
+        padding: EdgeInsets.only(top: size * 0.04),
+        child: CustomPaint(painter: const _FarmerPortraitPainter()),
       ),
     );
   }
 }
 
+class _FarmerPortraitPainter extends CustomPainter {
+  const _FarmerPortraitPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 100, size.height / 100);
+    final skin = Paint()..color = const Color(0xFFB8754D);
+    final shade = Paint()..color = const Color(0xFF8E4E34);
+    final cloth = Paint()..color = const Color(0xFF17633A);
+    final turban = Paint()..color = const Color(0xFFE09A3E);
+    final dark = Paint()..color = const Color(0xFF2F241F);
+
+    final shoulders = Path()
+      ..moveTo(12, 100)
+      ..quadraticBezierTo(18, 73, 50, 70)
+      ..quadraticBezierTo(82, 73, 88, 100)
+      ..close();
+    canvas.drawPath(shoulders, cloth);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(42, 62, 16, 18),
+        const Radius.circular(5),
+      ),
+      shade,
+    );
+    final face = Path()
+      ..moveTo(30, 25)
+      ..quadraticBezierTo(50, 16, 70, 26)
+      ..lineTo(68, 50)
+      ..quadraticBezierTo(64, 69, 50, 72)
+      ..quadraticBezierTo(35, 67, 31, 50)
+      ..close();
+    canvas.drawPath(face, skin);
+    canvas.drawOval(const Rect.fromLTWH(27, 40, 7, 13), shade);
+    canvas.drawOval(const Rect.fromLTWH(66, 40, 7, 13), shade);
+    final headwear = Path()
+      ..moveTo(25, 31)
+      ..quadraticBezierTo(27, 5, 51, 4)
+      ..quadraticBezierTo(75, 8, 75, 32)
+      ..quadraticBezierTo(51, 23, 25, 31)
+      ..close();
+    canvas.drawPath(headwear, turban);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(25, 26, 50, 12),
+        const Radius.circular(6),
+      ),
+      Paint()..color = const Color(0xFFB96E29),
+    );
+    canvas.drawLine(const Offset(38, 44), const Offset(43, 44), dark);
+    canvas.drawLine(const Offset(57, 44), const Offset(62, 44), dark);
+    final moustache = Path()
+      ..moveTo(38, 56)
+      ..quadraticBezierTo(46, 50, 50, 57)
+      ..quadraticBezierTo(55, 50, 63, 56)
+      ..quadraticBezierTo(56, 62, 50, 59)
+      ..quadraticBezierTo(45, 62, 38, 56)
+      ..close();
+    canvas.drawPath(moustache, dark);
+    canvas.drawPath(
+      Path()
+        ..moveTo(34, 57)
+        ..quadraticBezierTo(38, 72, 50, 76)
+        ..quadraticBezierTo(63, 72, 67, 57)
+        ..quadraticBezierTo(61, 69, 50, 70)
+        ..quadraticBezierTo(39, 68, 34, 57)
+        ..close(),
+      Paint()..color = const Color(0x55342620),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class _FeatureCard extends StatelessWidget {
-  const _FeatureCard();
+  const _FeatureCard({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -423,7 +525,7 @@ class _FeatureCard extends StatelessWidget {
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 10 : 13),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
@@ -490,13 +592,15 @@ class _FeatureColumn extends StatelessWidget {
 }
 
 class _InformationBanner extends StatelessWidget {
-  const _InformationBanner();
+  const _InformationBanner({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 9 : 12),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [AppColors.primary, AppColors.primaryDark],
@@ -542,32 +646,50 @@ class _BottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        AppPressable(
-          haptic: AppPressableHaptic.selection,
-          child: TextButton.icon(
-            key: const Key('onboarding_third_back'),
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_rounded, size: 19),
-            label: Text(context.l10n.back),
-          ),
-        ),
-        const Spacer(),
         const _PageIndicators(activeIndex: 2),
-        const Spacer(),
-        AppPressable(
-          haptic: AppPressableHaptic.medium,
-          child: FilledButton.icon(
-            key: const Key('onboarding_third_get_started'),
-            onPressed: onGetStarted,
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        const SizedBox(height: 9),
+        Row(
+          children: [
+            Expanded(
+              child: AppPressable(
+                haptic: AppPressableHaptic.selection,
+                child: SizedBox(
+                  height: 52,
+                  child: OutlinedButton.icon(
+                    key: const Key('onboarding_third_back'),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back_rounded, size: 19),
+                    label: Text(context.l10n.back),
+                  ),
+                ),
+              ),
             ),
-            label: Text(context.l10n.getStarted),
-            iconAlignment: IconAlignment.end,
-            icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: AppPressable(
+                haptic: AppPressableHaptic.medium,
+                child: SizedBox(
+                  height: 52,
+                  child: FilledButton.icon(
+                    key: const Key('onboarding_third_get_started'),
+                    onPressed: onGetStarted,
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(context.l10n.getStarted),
+                    ),
+                    iconAlignment: IconAlignment.end,
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
+import 'package:krishi_sech/app/router/app_routes.dart';
 import 'package:krishi_sech/features/help_support/data/repositories/image_picker_support_attachment_repository.dart';
 import 'package:krishi_sech/features/help_support/data/repositories/local_help_support_repository.dart';
 import 'package:krishi_sech/features/help_support/domain/repositories/help_support_repository.dart';
@@ -131,32 +132,43 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      _ContactRow(
-                        icon: Icons.email_outlined,
-                        label: context.l10n.supportEmail,
-                        value: HelpSupportConfig.supportEmail,
-                      ),
-                      const Divider(height: 24),
-                      _ContactRow(
-                        icon: Icons.phone_outlined,
-                        label: context.l10n.supportPhone,
-                        value: HelpSupportConfig.supportPhone,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        context.l10n.supportContactPlaceholderNotice,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+                  child: HelpSupportConfig.hasProductionContact
+                      ? Column(
+                          children: [
+                            if (HelpSupportConfig.hasSupportEmail)
+                              _ContactRow(
+                                icon: Icons.email_outlined,
+                                label: context.l10n.supportEmail,
+                                value: HelpSupportConfig.supportEmail,
+                              ),
+                            if (HelpSupportConfig.hasSupportEmail &&
+                                HelpSupportConfig.hasSupportPhone)
+                              const Divider(height: 24),
+                            if (HelpSupportConfig.hasSupportPhone)
+                              _ContactRow(
+                                icon: Icons.phone_outlined,
+                                label: context.l10n.supportPhone,
+                                value: HelpSupportConfig.supportPhone,
+                              ),
+                          ],
+                        )
+                      : _UnavailableContent(
+                          key: const Key('support_contact_not_configured'),
+                          icon: Icons.contact_support_outlined,
+                          message: context.l10n.supportContactNotConfigured,
+                        ),
                 ),
               ),
               const SizedBox(height: 24),
               _SectionTitle(
                 icon: Icons.bug_report_outlined,
                 title: context.l10n.reportAProblem,
+              ),
+              const SizedBox(height: 8),
+              _UnavailableContent(
+                key: const Key('support_report_local_only_notice'),
+                icon: Icons.phone_android_outlined,
+                message: context.l10n.supportReportLocalOnlyNotice,
               ),
               const SizedBox(height: 8),
               Card(
@@ -233,17 +245,20 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
               const SizedBox(height: 12),
               _buildReportState(controller),
               const SizedBox(height: 24),
-              _PolicyTile(
+              _LegalNavigationTile(
                 key: const Key('privacy_policy_section'),
                 icon: Icons.privacy_tip_outlined,
                 title: context.l10n.privacyPolicy,
-                body: context.l10n.privacyPolicySummary,
+                onTap: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.privacyPolicy),
               ),
-              _PolicyTile(
+              _LegalNavigationTile(
                 key: const Key('terms_conditions_section'),
                 icon: Icons.description_outlined,
                 title: context.l10n.termsAndConditions,
-                body: context.l10n.termsConditionsSummary,
+                onTap: () => Navigator.of(
+                  context,
+                ).pushNamed(AppRoutes.termsAndConditions),
               ),
               Card(
                 child: ListTile(
@@ -411,25 +426,51 @@ class _ContactRow extends StatelessWidget {
   );
 }
 
-class _PolicyTile extends StatelessWidget {
-  const _PolicyTile({
+class _LegalNavigationTile extends StatelessWidget {
+  const _LegalNavigationTile({
     required super.key,
     required this.icon,
     required this.title,
-    required this.body,
+    required this.onTap,
   });
   final IconData icon;
   final String title;
-  final String body;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Card(
-    child: ExpansionTile(
+    child: ListTile(
       leading: Icon(icon, color: AppColors.primary),
       title: Text(title),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      children: [Text(body)],
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
     ),
+  );
+}
+
+class _UnavailableContent extends StatelessWidget {
+  const _UnavailableContent({
+    required super.key,
+    required this.icon,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 19, color: const Color(0xFF607067)),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Text(
+          message,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.35),
+        ),
+      ),
+    ],
   );
 }
 

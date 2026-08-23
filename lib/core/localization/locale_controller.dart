@@ -13,7 +13,7 @@ class LocaleController extends ChangeNotifier {
   static const preferenceKey = 'selected_language_code';
   static const fallbackNoticePreferenceKey =
       'fallback_language_notice_seen_codes';
-  static const defaultLocale = Locale('bn');
+  static const defaultLocale = Locale('en');
   static final supportedLanguageCodes = AppLanguageCatalog.supportedCodes;
 
   final SharedPreferences? _preferences;

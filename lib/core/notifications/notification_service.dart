@@ -23,7 +23,7 @@ class NoopNotificationService implements NotificationService {
   Future<void> initialize({NotificationTapCallback? onTap}) async {}
 
   @override
-  Future<bool> requestPermission() async => true;
+  Future<bool> requestPermission() async => false;
 
   @override
   Future<void> schedule({

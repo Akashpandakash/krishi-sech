@@ -3,9 +3,12 @@ import 'package:krishi_sech/features/login/domain/entities/auth_session.dart';
 import 'package:krishi_sech/features/login/domain/repositories/auth_repository.dart';
 
 class AuthController extends ChangeNotifier {
-  AuthController(this.repository);
+  AuthController(this.repository, {this.developmentDemoRepository})
+    : _activeRepository = repository;
 
   final AuthRepository repository;
+  final AuthRepository? developmentDemoRepository;
+  AuthRepository _activeRepository;
   AuthSession? _session;
   bool _isLoading = false;
   AuthFailure? _failure;
@@ -16,7 +19,10 @@ class AuthController extends ChangeNotifier {
   AuthFailure? get failure => _failure;
 
   Future<void> initialize() async {
-    await _run(() async => _session = await repository.restoreSession());
+    await _run(() async {
+      _session = await repository.restoreSession();
+      _activeRepository = repository;
+    });
   }
 
   Future<OtpDispatch?> sendOtp(String phone) async {
@@ -26,7 +32,10 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<bool> verifyOtp(String phone, String otp) async {
-    await _run(() async => _session = await repository.verifyOtp(phone, otp));
+    await _run(() async {
+      _session = await repository.verifyOtp(phone, otp);
+      _activeRepository = repository;
+    });
     return _session != null && _failure == null;
   }
 
@@ -36,16 +45,33 @@ class AuthController extends ChangeNotifier {
         throw const AuthFailure(AuthFailureType.validation, 'Invalid OTP');
       }
       _session = await repository.createDemoSession();
+      _activeRepository = repository;
+    });
+    return _session != null && _failure == null;
+  }
+
+  Future<bool> createDevelopmentDemoSession() async {
+    final demoRepository = developmentDemoRepository;
+    if (demoRepository == null) return false;
+    await _run(() async {
+      try {
+        _session = await repository.createDemoSession();
+        _activeRepository = repository;
+      } catch (_) {
+        _session = await demoRepository.createDemoSession();
+        _activeRepository = demoRepository;
+      }
     });
     return _session != null && _failure == null;
   }
 
   Future<String?> getAccessToken({bool forceRefresh = false}) =>
-      repository.getAccessToken(forceRefresh: forceRefresh);
+      _activeRepository.getAccessToken(forceRefresh: forceRefresh);
 
   Future<void> logout() async {
-    await _run(repository.logout);
+    await _run(_activeRepository.logout);
     _session = null;
+    _activeRepository = repository;
     notifyListeners();
   }
 

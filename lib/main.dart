@@ -19,6 +19,8 @@ import 'package:krishi_sech/features/location/data/repositories/location_reposit
 import 'package:krishi_sech/features/login/data/datasources/auth_remote_data_source.dart';
 import 'package:krishi_sech/features/login/data/datasources/auth_token_storage.dart';
 import 'package:krishi_sech/features/login/data/repositories/auth_repository_impl.dart';
+import 'package:krishi_sech/features/login/data/repositories/in_memory_auth_repository.dart';
+import 'package:krishi_sech/features/login/domain/entities/auth_session.dart';
 import 'package:krishi_sech/features/login/presentation/controllers/auth_controller.dart';
 import 'package:krishi_sech/features/login/domain/services/demo_session_policy.dart';
 import 'package:krishi_sech/features/location/data/services/location_service.dart';
@@ -34,6 +36,7 @@ import 'package:krishi_sech/features/my_crop/data/repositories/synced_crop_task_
 import 'package:krishi_sech/features/my_crop/presentation/controllers/crop_controller.dart';
 import 'package:krishi_sech/features/my_crop/presentation/controllers/crop_health_record_controller.dart';
 import 'package:krishi_sech/features/my_crop/presentation/controllers/crop_task_controller.dart';
+import 'package:krishi_sech/features/my_crop/presentation/controllers/crop_session_binding.dart';
 import 'package:krishi_sech/features/seasonal_advice/presentation/controllers/seasonal_advice_controller.dart';
 import 'package:krishi_sech/features/weather/data/repositories/weather_repository_impl.dart';
 import 'package:krishi_sech/features/weather/data/datasources/local_weather_data_source.dart';
@@ -72,10 +75,12 @@ class _KrishiSechBootstrapState extends State<_KrishiSechBootstrap> {
   AiChatController? _aiChatController;
   CropController? _cropController;
   CropTaskController? _cropTaskController;
+  CropSessionBinding? _cropSessionBinding;
   CropHealthRecordController? _cropHealthRecordController;
   AuthController? _authController;
   ProfileController? _profileController;
   String? _loadedProfileUserId;
+  String? _loadedCropUserId;
   int _revision = 0;
 
   @override
@@ -94,6 +99,9 @@ class _KrishiSechBootstrapState extends State<_KrishiSechBootstrap> {
         AuthRemoteDataSource(baseUrl: ApiConfig.baseUrl),
         const SecureAuthTokenStorage(),
       ),
+      developmentDemoRepository: AppEnvironment.developmentDemoLoginEnabled
+          ? InMemoryAuthRepository()
+          : null,
     );
     if (!mounted) {
       controller.dispose();
@@ -294,7 +302,19 @@ class _KrishiSechBootstrapState extends State<_KrishiSechBootstrap> {
     );
     await aiChatController.restoreHistory();
 
+    final cropSessionBinding = CropSessionBinding(
+      production: CropSessionControllers(
+        crops: cropController,
+        tasks: cropTaskController,
+      ),
+    );
+    final activeCropControllers = cropSessionBinding.select(
+      user: _authController?.session?.user,
+      developmentDemoLoginEnabled: AppEnvironment.developmentDemoLoginEnabled,
+    );
+
     if (!mounted) {
+      cropSessionBinding.dispose();
       cropTaskController.dispose();
       cropHealthRecordController.dispose();
       cropController.dispose();
@@ -311,10 +331,12 @@ class _KrishiSechBootstrapState extends State<_KrishiSechBootstrap> {
       _weatherController = weatherController;
       _seasonalAdviceController = seasonalAdviceController;
       _aiChatController = aiChatController;
-      _cropController = cropController;
-      _cropTaskController = cropTaskController;
+      _cropSessionBinding = cropSessionBinding;
+      _cropController = activeCropControllers.crops;
+      _cropTaskController = activeCropControllers.tasks;
       _cropHealthRecordController = cropHealthRecordController;
       _profileController = profileController;
+      _loadedCropUserId = _authController?.session?.user.id;
       _revision++;
     });
   }
@@ -329,30 +351,85 @@ class _KrishiSechBootstrapState extends State<_KrishiSechBootstrap> {
   void _handleAuthChange() {
     final session = _authController?.session;
     final userId = session?.user.id;
+    _selectCropControllers(session?.user);
     if (_profileController == null) {
       return;
     }
     if (userId == null) {
       _loadedProfileUserId = null;
+      _loadedCropUserId = null;
       _profileController!.clearSession();
       return;
     }
-    if (userId == _loadedProfileUserId) return;
-    _loadedProfileUserId = userId;
-    if (DemoSessionPolicy.matches(
-      session?.user,
-      demoModeEnabled: AppEnvironment.demoModeEnabled,
-    )) {
-      unawaited(_profileController!.enterDemoMode());
+
+    if (userId != _loadedCropUserId && !_usingDemoCropControllers) {
+      _loadedCropUserId = userId;
+      unawaited(_refreshCropDataForSession(userId));
+    }
+
+    if (userId != _loadedProfileUserId) {
+      _loadedProfileUserId = userId;
+      if (DemoSessionPolicy.matches(
+        session?.user,
+        demoModeEnabled: AppEnvironment.demoModeEnabled,
+      )) {
+        unawaited(_profileController!.enterDemoMode());
+      } else {
+        unawaited(
+          _safeLoad(
+            'profile after login',
+            _profileController!.load,
+            const Duration(seconds: 6),
+          ),
+        );
+      }
+    }
+  }
+
+  bool get _usingDemoCropControllers {
+    final binding = _cropSessionBinding;
+    final crops = _cropController;
+    final tasks = _cropTaskController;
+    if (binding == null || crops == null || tasks == null) return false;
+    return binding.isDemo(CropSessionControllers(crops: crops, tasks: tasks));
+  }
+
+  void _selectCropControllers(AuthUser? user) {
+    final binding = _cropSessionBinding;
+    if (binding == null) return;
+    final selected = binding.select(
+      user: user,
+      developmentDemoLoginEnabled: AppEnvironment.developmentDemoLoginEnabled,
+    );
+    if (identical(_cropController, selected.crops) &&
+        identical(_cropTaskController, selected.tasks)) {
       return;
     }
-    unawaited(
-      _safeLoad(
-        'profile after login',
-        _profileController!.load,
-        const Duration(seconds: 6),
-      ),
+    if (!mounted) return;
+    setState(() {
+      _cropController = selected.crops;
+      _cropTaskController = selected.tasks;
+      _loadedCropUserId = null;
+    });
+  }
+
+  Future<void> _refreshCropDataForSession(String userId) async {
+    final crops = _cropController;
+    if (crops == null) return;
+    await _safeLoad(
+      'crops after login',
+      crops.refresh,
+      const Duration(seconds: 8),
     );
+    if (!mounted || _authController?.session?.user.id != userId) return;
+    final tasks = _cropTaskController;
+    if (tasks != null) {
+      await _safeLoad(
+        'crop tasks after login',
+        tasks.refresh,
+        const Duration(seconds: 8),
+      );
+    }
   }
 
   Future<T?> _safeLoad<T>(
@@ -373,9 +450,14 @@ class _KrishiSechBootstrapState extends State<_KrishiSechBootstrap> {
 
   @override
   void dispose() {
-    _cropTaskController?.dispose();
+    final productionCrops = _cropSessionBinding?.select(
+      user: null,
+      developmentDemoLoginEnabled: false,
+    );
+    productionCrops?.tasks.dispose();
+    productionCrops?.crops.dispose();
+    _cropSessionBinding?.dispose();
     _cropHealthRecordController?.dispose();
-    _cropController?.dispose();
     _aiChatController?.dispose();
     _seasonalAdviceController?.dispose();
     _weatherController?.dispose();

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:krishi_sech/app/theme/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:krishi_sech/app/router/app_routes.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
@@ -13,6 +15,8 @@ import 'package:krishi_sech/features/location/data/services/location_service.dar
 import 'package:krishi_sech/features/location/domain/entities/farm_location.dart';
 import 'package:krishi_sech/features/location/presentation/location_scope.dart';
 import 'package:krishi_sech/features/login/presentation/auth_scope.dart';
+import 'package:krishi_sech/features/home/presentation/widgets/home_hero_carousel.dart';
+import 'package:krishi_sech/features/home/presentation/widgets/sponsored_ads_carousel.dart';
 import 'package:krishi_sech/features/my_crop/domain/entities/crop.dart';
 import 'package:krishi_sech/features/my_crop/domain/entities/crop_task.dart';
 import 'package:krishi_sech/features/my_crop/presentation/crop_labels.dart';
@@ -100,7 +104,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _showLocationSheet() {
-    return showModalBottomSheet<void>(
+    return AppMotion.showBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -110,6 +114,12 @@ class _HomePageState extends State<HomePage> {
       builder: (_) => const LocationBottomSheet(),
     );
   }
+
+  Future<void> _showHomeMenu() => AppMotion.showBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (_) => const _HomeMenuSheet(),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -132,152 +142,218 @@ class _HomePageState extends State<HomePage> {
     ];
     final tasks = cropTaskController.todaysTasks;
     final services = [
-      _ServiceItem(context.l10n.cropDoctor, Icons.health_and_safety_outlined),
-      _ServiceItem(context.l10n.weather, Icons.cloud_outlined),
-      _ServiceItem(context.l10n.mandiRates, Icons.currency_rupee),
-      _ServiceItem(context.l10n.farmTips, Icons.lightbulb_outline),
+      _ServiceItem(
+        context.l10n.cropDoctor,
+        _serviceSupportingText(context, _ServiceKind.cropDoctor),
+        Icons.health_and_safety_rounded,
+        const Color(0xFFE7F6EC),
+        const Color(0xFF1E7A45),
+        _ServiceKind.cropDoctor,
+      ),
+      _ServiceItem(
+        context.l10n.weather,
+        _serviceSupportingText(context, _ServiceKind.weather),
+        Icons.wb_cloudy_rounded,
+        const Color(0xFFE8F3FC),
+        const Color(0xFF2673A8),
+        _ServiceKind.weather,
+      ),
+      _ServiceItem(
+        context.l10n.mandiRates,
+        _serviceSupportingText(context, _ServiceKind.mandi),
+        Icons.trending_up_rounded,
+        const Color(0xFFFFF2DC),
+        const Color(0xFF9A6500),
+        _ServiceKind.mandi,
+      ),
+      _ServiceItem(
+        context.l10n.farmTips,
+        _serviceSupportingText(context, _ServiceKind.tips),
+        Icons.tips_and_updates_rounded,
+        const Color(0xFFF0ECFA),
+        const Color(0xFF6D51A5),
+        _ServiceKind.tips,
+      ),
     ];
+    final sponsoredAds = _developmentSponsoredAdvertisements(context);
 
     return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _refreshHome,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: ResponsiveContent(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _LocationBar(onTap: _showLocationSheet),
-                    const SizedBox(height: 22),
-                    const _GreetingSection(),
-                    const SizedBox(height: 22),
-                    const HomeWeatherCard(),
-                    const SizedBox(height: 18),
-                    const _FarmingBanner(),
-                    const SizedBox(height: 18),
-                    const _AiAssistantCard(),
-                    const SizedBox(height: 28),
-                    SectionHeader(
-                      title: context.l10n.myCrops,
-                      action: context.l10n.viewAll,
-                      onAction: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.myCrop),
-                    ),
-                    const SizedBox(height: 12),
-                    _HorizontalList(
-                      height: 154,
-                      itemCount: crops.length,
-                      itemBuilder: (index) => _CropCard(crop: crops[index]),
-                    ),
-                    const SizedBox(height: 28),
-                    SectionHeader(
-                      title: context.l10n.marketPrices,
-                      action: context.l10n.viewMandi,
-                    ),
-                    const SizedBox(height: 12),
-                    _MarketPricesCard(items: marketPrices),
-                    const SizedBox(height: 28),
-                    SectionHeader(
-                      title: context.l10n.todaysTasks,
-                      action: context.l10n.viewCalendar,
-                      onAction: () => Navigator.of(
-                        context,
-                      ).pushNamed(AppRoutes.cropCalendar),
-                    ),
-                    const SizedBox(height: 12),
-                    if (tasks.isEmpty)
-                      Text(context.l10n.noTasksToday)
-                    else
-                      ...tasks.map(
-                        (task) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: _TaskCard(
-                            task: task,
-                            cropName:
-                                cropController.cropById(task.cropId) == null
-                                ? ''
-                                : cropKindLabel(
-                                    context,
-                                    cropController.cropById(task.cropId)!,
-                                  ),
-                            onChanged: () =>
-                                cropTaskController.toggleCompleted(task.id),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFF7FBF7), Colors.white],
+            stops: [0, 0.26],
+          ),
+        ),
+        child: RefreshIndicator(
+          onRefresh: _refreshHome,
+          child: CustomScrollView(
+            key: const Key('home_scroll_view'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: ResponsiveContent(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _HomeHeader(
+                        onMenu: _showHomeMenu,
+                        onLocation: _showLocationSheet,
+                      ),
+                      const SizedBox(height: 20),
+                      const _GreetingSection(),
+                      if (sponsoredAds.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        SponsoredAdsCarousel(
+                          advertisements: sponsoredAds,
+                          sponsoredLabel: _sponsoredLabel(context),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      const HomeWeatherCard(),
+                      const SizedBox(height: 16),
+                      const _FarmingBanner(),
+                      const SizedBox(height: 16),
+                      const _AiAssistantCard(),
+                      const SizedBox(height: 20),
+                      _HomeSectionHeader(
+                        title: context.l10n.myCrops,
+                        actionLabel: context.l10n.viewAll,
+                        onAction: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.myCrop),
+                        secondaryLabel: context.l10n.addCrop,
+                        onSecondary: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.addCrop),
+                      ),
+                      const SizedBox(height: 12),
+                      if (crops.isEmpty)
+                        const _CropPreviewEmptyState()
+                      else
+                        _HorizontalList(
+                          height: 176,
+                          itemCount: crops.length,
+                          itemBuilder: (index) => _CropCard(crop: crops[index]),
+                        ),
+                      const SizedBox(height: 20),
+                      SectionHeader(
+                        title: context.l10n.marketPrices,
+                        action: context.l10n.viewMandi,
+                        onAction: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.market),
+                      ),
+                      const SizedBox(height: 8),
+                      _MarketPricesCard(items: marketPrices),
+                      const SizedBox(height: 20),
+                      SectionHeader(
+                        title: context.l10n.todaysTasks,
+                        action: context.l10n.viewCalendar,
+                        onAction: () => Navigator.of(
+                          context,
+                        ).pushNamed(AppRoutes.cropCalendar),
+                      ),
+                      const SizedBox(height: 8),
+                      if (tasks.isEmpty)
+                        const _TasksEmptyState()
+                      else
+                        ...tasks.map(
+                          (task) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _TaskCard(
+                              task: task,
+                              cropName:
+                                  cropController.cropById(task.cropId) == null
+                                  ? ''
+                                  : cropKindLabel(
+                                      context,
+                                      cropController.cropById(task.cropId)!,
+                                    ),
+                              onChanged: () =>
+                                  cropTaskController.toggleCompleted(task.id),
+                            ),
                           ),
                         ),
+                      const SizedBox(height: 16),
+                      SectionHeader(title: context.l10n.quickServices),
+                      const SizedBox(height: 8),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          return GridView.builder(
+                            key: const Key('home_quick_services_grid'),
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: services.length,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  crossAxisSpacing: 10,
+                                  mainAxisSpacing: 10,
+                                  childAspectRatio: constraints.maxWidth < 330
+                                      ? 1.62
+                                      : 1.85,
+                                ),
+                            itemBuilder: (context, index) {
+                              return _ServiceCard(service: services[index]);
+                            },
+                          );
+                        },
                       ),
-                    const SizedBox(height: 18),
-                    SectionHeader(title: context.l10n.quickServices),
-                    const SizedBox(height: 12),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final columns = constraints.maxWidth >= 560 ? 4 : 2;
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: services.length,
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columns,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                                childAspectRatio: 1.3,
-                              ),
-                          itemBuilder: (context, index) {
-                            return _ServiceCard(service: services[index]);
-                          },
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 28),
-                    SmartFarmingDashboard(
-                      controller: _smartController!,
-                      weather: weatherController.weather,
-                      tasks: tasks,
-                      currentCrop: currentCrop,
-                    ),
-                  ],
+                      const SizedBox(height: 20),
+                      SmartFarmingDashboard(
+                        controller: _smartController!,
+                        weather: weatherController.weather,
+                        tasks: tasks,
+                        currentCrop: currentCrop,
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _LocationBar extends StatelessWidget {
-  const _LocationBar({required this.onTap});
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.onMenu, required this.onLocation});
 
-  final VoidCallback onTap;
+  final VoidCallback onMenu;
+  final VoidCallback onLocation;
 
   @override
   Widget build(BuildContext context) {
     final locationController = LocationScope.of(context);
 
+    final profileController = ProfileScope.maybeOf(context);
+    final photoPath = profileController?.user?.profilePhotoPath;
     return Row(
       children: [
         AppPressable(
           haptic: AppPressableHaptic.selection,
-          onTap: onTap,
-          child: Material(
-            color: AppColors.lightGreen,
-            shape: const CircleBorder(),
-            child: SizedBox.square(
-              key: const Key('home_location_icon'),
-              dimension: 42,
-              child: const Icon(Icons.location_on, color: AppColors.primary),
+          child: IconButton.filledTonal(
+            key: const Key('home_menu_button'),
+            onPressed: onMenu,
+            tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(48),
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.primaryDark,
             ),
+            icon: const Icon(Icons.menu_rounded),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 9),
         Expanded(
           child: AppPressable(
             key: const Key('home_location_area'),
             haptic: AppPressableHaptic.selection,
-            onTap: onTap,
+            onTap: onLocation,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -301,15 +377,196 @@ class _LocationBar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 3),
-                    const Icon(Icons.keyboard_arrow_down, size: 19),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 19,
+                      color: AppColors.primary,
+                    ),
                   ],
                 ),
               ],
             ),
           ),
         ),
+        const SizedBox(width: 4),
         const HomeNotificationBell(),
+        const SizedBox(width: 4),
+        _HomeAvatar(
+          photoPath: photoPath,
+          onTap: () => Navigator.of(context).pushNamed(AppRoutes.profile),
+        ),
       ],
+    );
+  }
+}
+
+class _HomeAvatar extends StatelessWidget {
+  const _HomeAvatar({required this.photoPath, required this.onTap});
+
+  final String? photoPath;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final file = photoPath == null ? null : File(photoPath!);
+    final imageAvailable = file != null && file.existsSync();
+    return AppPressable(
+      onTap: onTap,
+      child: Container(
+        width: 46,
+        height: 46,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.18)),
+        ),
+        child: ClipOval(
+          child: imageAvailable
+              ? Image.file(
+                  file,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const _AvatarFallback(),
+                )
+              : const _AvatarFallback(),
+        ),
+      ),
+    );
+  }
+}
+
+class _AvatarFallback extends StatelessWidget {
+  const _AvatarFallback();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: AppColors.lightGreen,
+    child: Icon(Icons.person_rounded, color: AppColors.primary, size: 27),
+  );
+}
+
+class _HomeMenuSheet extends StatelessWidget {
+  const _HomeMenuSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (Icons.eco_outlined, context.l10n.navMyCrops, AppRoutes.myCrop),
+      (
+        Icons.auto_awesome_outlined,
+        context.l10n.navAiAssistant,
+        AppRoutes.aiAssistant,
+      ),
+      (Icons.storefront_outlined, context.l10n.navMarket, AppRoutes.market),
+      (
+        Icons.person_outline_rounded,
+        context.l10n.navProfile,
+        AppRoutes.profile,
+      ),
+    ];
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Krishi Sech',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: AppColors.primaryDark,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final item in items)
+              ListTile(
+                minTileHeight: 52,
+                leading: Icon(item.$1, color: AppColors.primary),
+                title: Text(
+                  item.$2,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).pushNamed(item.$3);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeSectionHeader extends StatelessWidget {
+  const _HomeSectionHeader({
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+    required this.secondaryLabel,
+    required this.onSecondary,
+  });
+
+  final String title;
+  final String actionLabel;
+  final VoidCallback onAction;
+  final String secondaryLabel;
+  final VoidCallback onSecondary;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleWidget = Text(
+      title,
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+        color: AppColors.primaryDark,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+    final actions = Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 2,
+      children: [
+        AppPressable(
+          haptic: AppPressableHaptic.selection,
+          child: TextButton(onPressed: onAction, child: Text(actionLabel)),
+        ),
+        AppPressable(
+          haptic: AppPressableHaptic.selection,
+          child: FilledButton.tonalIcon(
+            key: const Key('home_header_add_crop'),
+            onPressed: onSecondary,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(secondaryLabel),
+          ),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 330) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              titleWidget,
+              SizedBox(width: constraints.maxWidth, child: actions),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: titleWidget),
+            actions,
+          ],
+        );
+      },
     );
   }
 }
@@ -669,49 +926,36 @@ class _GreetingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final name =
+        ProfileScope.maybeOf(context)?.greetingName ?? context.l10n.farmer;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.goodMorning,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                '${ProfileScope.maybeOf(context)?.greetingName ?? context.l10n.farmer} 👋',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                context.l10n.productiveFarm,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+        Text(
+          context.l10n.goodMorning,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(width: 12),
-        Semantics(
-          button: true,
-          label: context.l10n.profile,
-          child: AppPressable(
-            onTap: () => Navigator.of(context).pushNamed(AppRoutes.profile),
-            child: const SizedBox.square(
-              dimension: 56,
-              child: CircleAvatar(
-                backgroundColor: AppColors.lightGreen,
-                child: Icon(Icons.person, size: 32, color: AppColors.primary),
-              ),
-            ),
+        const SizedBox(height: 2),
+        Text(
+          '$name! 👋',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            color: AppColors.primaryDark,
+            fontWeight: FontWeight.w900,
+            height: 1.12,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          context.l10n.productiveFarm,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -952,154 +1196,139 @@ class _FarmingBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = SeasonalAdviceScope.of(context);
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 190),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(26)),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(26),
-        clipBehavior: Clip.antiAlias,
-        child: AnimatedBuilder(
-          animation: controller,
-          builder: (context, _) {
-            final advice = controller.advice;
-            final isLoading = controller.status == SeasonalAdviceStatus.loading;
-            final hasError = controller.status == SeasonalAdviceStatus.error;
-            final isReady =
-                controller.status == SeasonalAdviceStatus.loaded &&
-                advice != null;
-            final title = isLoading
-                ? context.l10n.loadingAdvice
-                : hasError
-                ? context.l10n.adviceUnavailable
-                : advice?.title(context) ?? context.l10n.adviceLocationRequired;
-            final description = isReady
-                ? advice.description(context)
-                : hasError
-                ? context.l10n.pullToRefresh
-                : context.l10n.adviceWaitingForWeather;
-            void handleTap() {
-              if (isReady) {
-                Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.seasonalAdviceDetails);
-              } else {
-                controller.refresh();
-              }
-            }
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final advice = controller.advice;
+        final isLoading = controller.status == SeasonalAdviceStatus.loading;
+        final hasError = controller.status == SeasonalAdviceStatus.error;
+        final isReady =
+            controller.status == SeasonalAdviceStatus.loaded && advice != null;
+        final title = isLoading
+            ? context.l10n.loadingAdvice
+            : hasError
+            ? context.l10n.adviceUnavailable
+            : advice?.title(context) ?? context.l10n.adviceLocationRequired;
+        final description = isReady
+            ? advice.description(context)
+            : hasError
+            ? context.l10n.pullToRefresh
+            : context.l10n.adviceWaitingForWeather;
+        void handleTap() =>
+            Navigator.of(context).pushNamed(AppRoutes.seasonalAdviceDetails);
 
-            return Ink(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF2F8E4C), AppColors.primaryDark],
-                ),
-              ),
-              child: AppPressable(
-                key: const Key('seasonal_advice_card'),
-                enabled: !isLoading,
-                onTap: isLoading ? null : handleTap,
-                child: Padding(
-                  padding: const EdgeInsets.all(22),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        right: -12,
-                        bottom: -18,
-                        child: Icon(
-                          advice?.icon ?? Icons.agriculture,
-                          size: 150,
-                          color: Colors.white.withValues(alpha: 0.13),
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              advice?.category(context) ??
-                                  context.l10n.seasonalAdvice,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.7,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            title,
-                            key: const Key('seasonal_advice_title'),
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.2,
-                                ),
-                          ),
-                          const SizedBox(height: 9),
-                          Text(
-                            description,
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                          if (isReady) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              context.l10n.updatedAtTime(
-                                MaterialLocalizations.of(
-                                  context,
-                                ).formatTimeOfDay(
-                                  TimeOfDay.fromDateTime(advice.updatedAt),
-                                ),
-                              ),
-                              style: const TextStyle(
-                                color: Colors.white60,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          IgnorePointer(
-                            child: FilledButton(
-                              key: const Key('view_seasonal_recommendation'),
-                              onPressed: isLoading ? null : handleTap,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: AppColors.primaryDark,
-                              ),
-                              child: isLoading
-                                  ? const SizedBox.square(
-                                      dimension: 17,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Text(context.l10n.viewRecommendation),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+        final campaigns = [
+          HomeHeroCampaign(
+            id: 'seasonal_advice',
+            title: _betterFarmingTitle(context),
+            subtitle: description,
+            contextText: title,
+            label: advice?.category(context) ?? context.l10n.seasonalAdvice,
+            imageAsset: 'assets/images/splash_farmland.png',
+            icon: advice?.icon ?? Icons.agriculture_rounded,
+            ctaLabel: isLoading
+                ? context.l10n.loadingAdvice
+                : _exploreNow(context),
+            destination: AppRoutes.seasonalAdviceDetails,
+            enabled: !isLoading,
+            priority: 30,
+          ),
+          HomeHeroCampaign(
+            id: 'weather_ready',
+            title: _weatherReadyTitle(context),
+            subtitle: _weatherReadySubtitle(context),
+            label: context.l10n.weather,
+            imageAsset: 'assets/images/splash_farmland.png',
+            icon: Icons.cloud_outlined,
+            ctaLabel: _viewWeather(context),
+            destination: AppRoutes.weatherDetails,
+            priority: 20,
+          ),
+          HomeHeroCampaign(
+            id: 'crop_planning',
+            title: _cropPlanningTitle(context),
+            subtitle: _cropPlanningSubtitle(context),
+            label: context.l10n.myCrops,
+            icon: Icons.spa_rounded,
+            ctaLabel: context.l10n.viewAll,
+            destination: AppRoutes.myCrop,
+            priority: 10,
+          ),
+        ];
+
+        return KeyedSubtree(
+          key: const Key('seasonal_advice_card'),
+          child: HomeHeroCarousel(
+            campaigns: campaigns,
+            sponsoredLabel: _sponsored(context),
+            onCampaignTap: (campaign) {
+              if (campaign.id == 'seasonal_advice') {
+                if (!isLoading) handleTap();
+                return;
+              }
+              Navigator.of(context).pushNamed(campaign.destination);
+            },
+          ),
+        );
+      },
     );
   }
+
+  String _betterFarmingTitle(BuildContext context) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => 'উন্নত কৃষি, উন্নত ভবিষ্যৎ',
+        'hi' => 'बेहतर खेती, बेहतर भविष्य',
+        _ => 'Better Farming, Better Future',
+      };
+
+  String _exploreNow(BuildContext context) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => 'এখনই দেখুন',
+        'hi' => 'अभी देखें',
+        _ => 'Explore Now',
+      };
+
+  String _weatherReadyTitle(BuildContext context) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => 'আবহাওয়া বুঝে চাষ করুন',
+        'hi' => 'मौसम देखकर खेती करें',
+        _ => 'Farm with the Weather',
+      };
+
+  String _weatherReadySubtitle(BuildContext context) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => 'মাঠের কাজের আগে আজকের আবহাওয়া দেখে নিন।',
+        'hi' => 'खेत के काम से पहले आज का मौसम देखें।',
+        _ => "Check today's weather before heading to the field.",
+      };
+
+  String _viewWeather(BuildContext context) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => 'আবহাওয়া দেখুন',
+        'hi' => 'मौसम देखें',
+        _ => 'View Weather',
+      };
+
+  String _cropPlanningTitle(BuildContext context) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => 'ফসলের কাজ সহজে সামলান',
+        'hi' => 'फसल का काम आसानी से संभालें',
+        _ => 'Keep Every Crop on Track',
+      };
+
+  String _cropPlanningSubtitle(BuildContext context) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => 'ফসলের পর্যায় ও পরবর্তী কাজ এক জায়গায় দেখুন।',
+        'hi' => 'फसल की अवस्था और अगला काम एक जगह देखें।',
+        _ => 'See crop stages and upcoming farm tasks in one place.',
+      };
+
+  String _sponsored(BuildContext context) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => 'স্পনসরড',
+        'hi' => 'प्रायोजित',
+        _ => 'Sponsored',
+      };
 }
 
 class _AiAssistantCard extends StatelessWidget {
@@ -1108,26 +1337,36 @@ class _AiAssistantCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFFEAF5FF),
-      borderRadius: BorderRadius.circular(22),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
       child: AppPressable(
         key: const Key('home_ai_assistant_card'),
         onTap: () => Navigator.of(context).pushNamed(AppRoutes.aiAssistant),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFE9F8EE), Color(0xFFDDF2E5)],
+            ),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.13),
+            ),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          padding: const EdgeInsets.all(17),
           child: Row(
             children: [
               Container(
-                width: 54,
-                height: 54,
+                width: 58,
+                height: 58,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  color: AppColors.primaryDark,
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: const Icon(
-                  Icons.auto_awesome,
-                  color: Color(0xFF2563A8),
-                  size: 29,
+                  Icons.smart_toy_outlined,
+                  color: Colors.white,
+                  size: 31,
                 ),
               ),
               const SizedBox(width: 14),
@@ -1135,19 +1374,66 @@ class _AiAssistantCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            context.l10n.navAiAssistant,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Text(
+                            'BETA',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.7,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
                     Text(
-                      context.l10n.askKrishiAi,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                      context.l10n.askKrishiAiSubtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(context.l10n.askKrishiAiSubtitle),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_rounded),
+              const SizedBox(width: 10),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Colors.white,
+                  size: 21,
+                ),
+              ),
             ],
           ),
         ),
@@ -1181,31 +1467,105 @@ class _HorizontalList extends StatelessWidget {
   }
 }
 
+class _CropPreviewEmptyState extends StatelessWidget {
+  const _CropPreviewEmptyState();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('home_crop_empty_state'),
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: AppColors.lightGreen,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(
+            Icons.eco_outlined,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Text(
+            context.l10n.noCropsYet,
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(width: 8),
+        AppPressable(
+          haptic: AppPressableHaptic.selection,
+          child: OutlinedButton.icon(
+            key: const Key('home_add_crop_button'),
+            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.addCrop),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(context.l10n.addCrop),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _CropCard extends StatelessWidget {
   const _CropCard({required this.crop});
 
   final Crop crop;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 220,
-      padding: const EdgeInsets.all(15),
+  Widget build(BuildContext context) => AppPressable(
+    key: ValueKey<String>('home_crop_card_${crop.id}'),
+    onTap: () => Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.cropDetails, arguments: crop.id),
+    child: Container(
+      width: 254,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryDark.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 52,
+            width: 72,
             height: double.infinity,
             decoration: BoxDecoration(
-              color: AppColors.lightGreen,
-              borderRadius: BorderRadius.circular(15),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFE7F6EA), Color(0xFFCFEAD7)],
+              ),
+              borderRadius: BorderRadius.circular(17),
             ),
-            child: const Icon(Icons.eco, color: AppColors.primary, size: 29),
+            child: Icon(
+              _cropIcon(crop.kind),
+              color: AppColors.primary,
+              size: 38,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1215,9 +1575,15 @@ class _CropCard extends StatelessWidget {
               children: [
                 Text(
                   cropKindLabel(context, crop),
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.primaryDark,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   growthStageLabel(context, crop.growthStage),
                   maxLines: 1,
@@ -1225,27 +1591,71 @@ class _CropCard extends StatelessWidget {
                     context,
                   ).textTheme.bodySmall?.copyWith(color: AppColors.primary),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  cropHealthLabel(context, crop.health),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _healthColor(crop.health).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    cropHealthLabel(context, crop.health),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _healthColor(crop.health),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 7),
                 Text(
                   cropTaskLabel(context, crop.nextTask),
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  _daysRemaining(context, crop.daysUntilNextTask),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+
+  IconData _cropIcon(CropKind kind) => switch (kind) {
+    CropKind.tomato => Icons.local_florist_rounded,
+    CropKind.potato || CropKind.onion => Icons.spa_rounded,
+    CropKind.other => Icons.eco_rounded,
+    _ => Icons.grass_rounded,
+  };
+
+  Color _healthColor(CropHealth health) => switch (health) {
+    CropHealth.healthy => AppColors.primary,
+    CropHealth.moderate => AppColors.warning,
+    CropHealth.needsAttention => Colors.red.shade700,
+  };
+
+  String _daysRemaining(BuildContext context, int days) =>
+      switch (Localizations.localeOf(context).languageCode) {
+        'bn' => '$days দিন বাকি',
+        'hi' => '$days दिन शेष',
+        _ => '$days days remaining',
+      };
 }
 
 class _MarketPricesCard extends StatelessWidget {
@@ -1281,13 +1691,21 @@ class _MarketPriceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUp = item.change.startsWith('+');
+    final trendColor = isUp ? AppColors.primary : Colors.red.shade700;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
-          CircleAvatar(
-            backgroundColor: AppColors.lightGreen,
-            child: Icon(item.icon, color: AppColors.primary, size: 21),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE8F6EB), Color(0xFFD5EDD9)],
+              ),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(item.icon, color: AppColors.primary, size: 23),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1303,11 +1721,34 @@ class _MarketPriceRow extends StatelessWidget {
                 item.price,
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              Text(
-                context.l10n.priceToday(item.change),
-                style: TextStyle(
-                  color: isUp ? AppColors.primary : Colors.red.shade600,
-                  fontSize: 12,
+              Container(
+                key: Key('home_market_trend_${isUp ? 'up' : 'down'}'),
+                margin: const EdgeInsets.only(top: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: trendColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isUp
+                          ? Icons.arrow_upward_rounded
+                          : Icons.arrow_downward_rounded,
+                      size: 13,
+                      color: trendColor,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      context.l10n.priceToday(item.change),
+                      style: TextStyle(
+                        color: trendColor,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1316,6 +1757,59 @@ class _MarketPriceRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TasksEmptyState extends StatelessWidget {
+  const _TasksEmptyState();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('home_tasks_empty_state'),
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+    decoration: BoxDecoration(
+      color: AppColors.lightGreen.withValues(alpha: 0.7),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: const Icon(
+            Icons.task_alt_rounded,
+            color: AppColors.primary,
+            size: 25,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _allCaughtUp(context),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                context.l10n.noTasksToday,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _TaskCard extends StatelessWidget {
@@ -1337,13 +1831,13 @@ class _TaskCard extends StatelessWidget {
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         leading: Container(
-          width: 44,
-          height: 44,
+          width: 50,
+          height: 50,
           decoration: BoxDecoration(
             color: AppColors.lightGreen,
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(15),
           ),
           child: Icon(
             cropTaskReminderIcon(task.type),
@@ -1360,9 +1854,12 @@ class _TaskCard extends StatelessWidget {
             MaterialLocalizations.of(context).formatMediumDate(task.dueDate),
           ].join(' • '),
         ),
-        trailing: Checkbox(
-          value: task.isCompleted,
-          onChanged: (_) => onChanged(),
+        trailing: AppPressable(
+          haptic: AppPressableHaptic.selection,
+          child: Checkbox(
+            value: task.isCompleted,
+            onChanged: (_) => onChanged(),
+          ),
         ),
       ),
     );
@@ -1376,31 +1873,85 @@ class _ServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: AppPressable(
-        onTap: () {},
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(service.icon, color: AppColors.primary, size: 30),
-              const SizedBox(height: 8),
-              Text(
-                service.label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+    return AppPressable(
+      key: Key('home_quick_service_${service.kind.name}'),
+      onTap: () {},
+      child: LayoutBuilder(
+        builder: (context, constraints) => Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(19),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryDark.withValues(alpha: 0.06),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
               ),
+            ],
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+          child: Row(
+            children: [
+              _ServiceIcon(service: service),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      service.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.08,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      service.supportingText,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 10.5,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (constraints.maxWidth >= 180)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: service.iconColor.withValues(alpha: 0.72),
+                ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _ServiceIcon extends StatelessWidget {
+  const _ServiceIcon({required this.service});
+
+  final _ServiceItem service;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    decoration: BoxDecoration(
+      color: service.iconBackground,
+      borderRadius: BorderRadius.circular(15),
+    ),
+    child: Icon(service.icon, color: service.iconColor, size: 26),
+  );
 }
 
 class _MarketItem {
@@ -1413,8 +1964,107 @@ class _MarketItem {
 }
 
 class _ServiceItem {
-  const _ServiceItem(this.label, this.icon);
+  const _ServiceItem(
+    this.label,
+    this.supportingText,
+    this.icon,
+    this.iconBackground,
+    this.iconColor,
+    this.kind,
+  );
 
   final String label;
+  final String supportingText;
   final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final _ServiceKind kind;
 }
+
+enum _ServiceKind { cropDoctor, weather, mandi, tips }
+
+String _serviceSupportingText(BuildContext context, _ServiceKind kind) {
+  final language = Localizations.localeOf(context).languageCode;
+  return switch ((language, kind)) {
+    ('bn', _ServiceKind.cropDoctor) => 'ফসলের স্বাস্থ্য দেখুন',
+    ('bn', _ServiceKind.weather) => 'পূর্বাভাস ও সতর্কতা',
+    ('bn', _ServiceKind.mandi) => 'সর্বশেষ দাম',
+    ('bn', _ServiceKind.tips) => 'স্মার্ট পরামর্শ',
+    ('hi', _ServiceKind.cropDoctor) => 'फसल की सेहत जाँचें',
+    ('hi', _ServiceKind.weather) => 'पूर्वानुमान और चेतावनी',
+    ('hi', _ServiceKind.mandi) => 'नवीनतम भाव',
+    ('hi', _ServiceKind.tips) => 'स्मार्ट सलाह',
+    (_, _ServiceKind.cropDoctor) => 'Check crop health',
+    (_, _ServiceKind.weather) => 'Forecast & alerts',
+    (_, _ServiceKind.mandi) => 'Latest prices',
+    (_, _ServiceKind.tips) => 'Smart advice',
+  };
+}
+
+String _allCaughtUp(BuildContext context) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'bn' => 'আজকের সব কাজ শেষ',
+      'hi' => 'आज के सभी काम पूरे हैं',
+      _ => "You're all caught up",
+    };
+
+List<SponsoredAdvertisement> _developmentSponsoredAdvertisements(
+  BuildContext context,
+) {
+  if (!AppEnvironment.developmentDemoLoginEnabled) return const [];
+  final language = Localizations.localeOf(context).languageCode;
+  String preview(String category) => switch (language) {
+    'bn' => '$category বিজ্ঞাপন প্রিভিউ',
+    'hi' => '$category विज्ञापन पूर्वावलोकन',
+    _ => '$category advertisement preview',
+  };
+  final seeds = switch (language) {
+    'bn' => 'বীজ',
+    'hi' => 'बीज',
+    _ => 'Seeds',
+  };
+  final fertilizer = switch (language) {
+    'bn' => 'সার',
+    'hi' => 'उर्वरक',
+    _ => 'Fertilizer',
+  };
+  final equipment = switch (language) {
+    'bn' => 'কৃষি সরঞ্জাম',
+    'hi' => 'कृषि उपकरण',
+    _ => 'Farm equipment',
+  };
+
+  return [
+    SponsoredAdvertisement(
+      id: 'seeds_preview',
+      advertiserName: preview(seeds),
+      accessibilityLabel: preview(seeds),
+      fallbackIcon: Icons.grass_rounded,
+      fallbackColor: const Color(0xFF287A45),
+      priority: 30,
+    ),
+    SponsoredAdvertisement(
+      id: 'fertilizer_preview',
+      advertiserName: preview(fertilizer),
+      accessibilityLabel: preview(fertilizer),
+      fallbackIcon: Icons.compost_rounded,
+      fallbackColor: const Color(0xFF8A681F),
+      priority: 20,
+    ),
+    SponsoredAdvertisement(
+      id: 'equipment_preview',
+      advertiserName: preview(equipment),
+      accessibilityLabel: preview(equipment),
+      fallbackIcon: Icons.agriculture_rounded,
+      fallbackColor: const Color(0xFF376B82),
+      priority: 10,
+    ),
+  ];
+}
+
+String _sponsoredLabel(BuildContext context) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'bn' => 'স্পনসরড',
+      'hi' => 'प्रायोजित',
+      _ => 'Sponsored',
+    };

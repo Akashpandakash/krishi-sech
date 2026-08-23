@@ -5,6 +5,8 @@ import 'package:krishi_sech/core/localization/app_localization_config.dart';
 import 'package:krishi_sech/core/localization/locale_controller.dart';
 import 'package:krishi_sech/core/localization/locale_scope.dart';
 import 'package:krishi_sech/features/language_selection/presentation/pages/language_selection_page.dart';
+import 'package:krishi_sech/features/login/data/repositories/in_memory_auth_repository.dart';
+import 'package:krishi_sech/features/login/presentation/controllers/auth_controller.dart';
 import 'package:krishi_sech/features/profile/presentation/pages/profile_page.dart';
 import 'package:krishi_sech/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,6 +45,51 @@ class _LanguageTestApp extends StatelessWidget {
 }
 
 void main() {
+  test(
+    'fresh install defaults to English without saving a preference',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+
+      final controller = await LocaleController.load();
+      addTearDown(controller.dispose);
+
+      expect(controller.locale.languageCode, 'en');
+      expect(controller.hasSavedLocale, isFalse);
+    },
+  );
+
+  for (final entry in const [('bn', 'Bangla'), ('hi', 'Hindi')]) {
+    test('saved ${entry.$2} remains selected after restart', () async {
+      SharedPreferences.setMockInitialValues({
+        LocaleController.preferenceKey: entry.$1,
+      });
+
+      final controller = await LocaleController.load();
+      addTearDown(controller.dispose);
+
+      expect(controller.locale.languageCode, entry.$1);
+      expect(controller.hasSavedLocale, isTrue);
+    });
+  }
+
+  test('logout and login preserve the selected language', () async {
+    SharedPreferences.setMockInitialValues({});
+    final locale = await LocaleController.load();
+    await locale.setLocale(const Locale('hi'));
+    final auth = AuthController(InMemoryAuthRepository());
+
+    expect(await auth.verifyDemoOtp('123456'), isTrue);
+    await auth.logout();
+    expect(await auth.verifyDemoOtp('123456'), isTrue);
+
+    final restored = await LocaleController.load();
+    addTearDown(locale.dispose);
+    addTearDown(auth.dispose);
+    addTearDown(restored.dispose);
+    expect(restored.locale.languageCode, 'hi');
+    expect(restored.hasSavedLocale, isTrue);
+  });
+
   testWidgets('all Scheduled Languages and English appear as options', (
     tester,
   ) async {
@@ -132,6 +179,7 @@ void main() {
   }
 
   test('untranslated service requests safely fall back to English', () {
+    expect(AppLanguageCatalog.fromCode(null).code, 'en');
     expect(AppLanguageCatalog.serviceCodeFor('gu'), 'en');
     expect(AppLanguageCatalog.serviceCodeFor('bn'), 'bn');
     expect(AppLanguageCatalog.serviceCodeFor('hi'), 'hi');

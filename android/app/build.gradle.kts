@@ -1,5 +1,7 @@
+import java.io.FileInputStream
 import java.net.URI
 import java.util.Base64
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -19,6 +21,42 @@ fun decodedDartDefines(): Map<String, String> {
             else decoded.substring(0, separator) to decoded.substring(separator + 1)
         }
     }.toMap()
+}
+
+val releaseKeystorePropertiesFile = rootProject.file("key.properties")
+val releaseKeystoreProperties = Properties().apply {
+    if (releaseKeystorePropertiesFile.isFile) {
+        FileInputStream(releaseKeystorePropertiesFile).use(::load)
+    }
+}
+
+val requiredReleaseSigningProperties = setOf(
+    "storeFile",
+    "storePassword",
+    "keyAlias",
+    "keyPassword",
+)
+
+val validateReleaseSigning by tasks.registering {
+    group = "verification"
+    description = "Require a complete local release signing configuration."
+    doLast {
+        if (!releaseKeystorePropertiesFile.isFile) {
+            throw GradleException("android/key.properties is required for release signing")
+        }
+        val missingProperties = requiredReleaseSigningProperties.filter {
+            releaseKeystoreProperties.getProperty(it).isNullOrBlank()
+        }
+        if (missingProperties.isNotEmpty()) {
+            throw GradleException(
+                "Release signing configuration is incomplete: ${missingProperties.joinToString()}",
+            )
+        }
+        val keystoreFile = file(releaseKeystoreProperties.getProperty("storeFile"))
+        if (!keystoreFile.isFile) {
+            throw GradleException("Configured release keystore does not exist")
+        }
+    }
 }
 
 fun isPrivateProductionHost(host: String): Boolean {
@@ -68,6 +106,23 @@ val validateFlutterEnvironment by tasks.registering {
     }
 }
 
+val validateNonDebugFlutterEnvironment by tasks.registering {
+    group = "verification"
+    description = "Require an explicit staging or production environment for profile and release builds."
+    doLast {
+        val environment = decodedDartDefines()["APP_ENV"]
+            ?: throw GradleException(
+                "APP_ENV must be explicitly selected for profile and release builds. " +
+                    "Use --dart-define-from-file=config/production.json for Play Console builds.",
+            )
+        if (environment !in setOf("staging", "production")) {
+            throw GradleException(
+                "Profile and release builds require APP_ENV=staging or APP_ENV=production.",
+            )
+        }
+    }
+}
+
 tasks.named("preBuild").configure {
     dependsOn(validateFlutterEnvironment)
 }
@@ -94,13 +149,31 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // Production signing is injected by the release pipeline. Never
-            // silently ship an artifact signed with the shared debug key.
-            signingConfig = null
+    signingConfigs {
+        if (releaseKeystorePropertiesFile.isFile) {
+            create("release") {
+                storeFile = file(releaseKeystoreProperties.getProperty("storeFile"))
+                storePassword = releaseKeystoreProperties.getProperty("storePassword")
+                keyAlias = releaseKeystoreProperties.getProperty("keyAlias")
+                keyPassword = releaseKeystoreProperties.getProperty("keyPassword")
+            }
         }
     }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseSigning)
+    dependsOn(validateNonDebugFlutterEnvironment)
+}
+
+tasks.matching { it.name == "preProfileBuild" }.configureEach {
+    dependsOn(validateNonDebugFlutterEnvironment)
 }
 
 dependencies {

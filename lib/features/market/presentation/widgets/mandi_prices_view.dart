@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
 import 'package:krishi_sech/features/market/domain/entities/mandi_price.dart';
 import 'package:krishi_sech/features/market/domain/repositories/mandi_price_repository.dart';
+import 'package:krishi_sech/features/my_crop/domain/entities/crop.dart';
+import 'package:krishi_sech/features/my_crop/presentation/crop_asset.dart';
 import 'package:krishi_sech/l10n/l10n.dart';
 
 class MandiPricesView extends StatefulWidget {
@@ -57,7 +59,7 @@ class _MandiPricesViewState extends State<MandiPricesView> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const _MandiLoadingState();
     }
     if (_error != null) {
       return _MandiState(
@@ -76,13 +78,24 @@ class _MandiPricesViewState extends State<MandiPricesView> {
 
     return ListView(
       key: const Key('mandi_prices_list'),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        _MarketOverview(priceCount: _prices.length),
+        if (_prices.any(
+          (price) => price.provenance == MandiPriceProvenance.bundledReference,
+        )) ...[
+          const SizedBox(height: 8),
+          _DataNotice(
+            key: const Key('mandi_reference_notice'),
+            text: context.l10n.mandiReferenceNotice,
+          ),
+        ],
+        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
-            final filterWidth = constraints.maxWidth < 420
-                ? constraints.maxWidth
-                : (constraints.maxWidth - 16) / 3;
+            final filterWidth = constraints.maxWidth >= 680
+                ? (constraints.maxWidth - 16) / 3
+                : (constraints.maxWidth - 8) / 2;
             return Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -114,7 +127,9 @@ class _MandiPricesViewState extends State<MandiPricesView> {
                   ),
                 ),
                 SizedBox(
-                  width: filterWidth,
+                  width: constraints.maxWidth >= 680
+                      ? filterWidth
+                      : constraints.maxWidth,
                   child: _FilterMenu<String>(
                     key: const Key('mandi_market_filter'),
                     label: context.l10n.mandiMarketFilter,
@@ -176,6 +191,7 @@ class _FilterMenu<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selected = valueLabel != context.l10n.all;
     return PopupMenuButton<Object>(
       onSelected: (value) {
         if (value == _clearFilter) {
@@ -189,28 +205,63 @@ class _FilterMenu<T> extends StatelessWidget {
         for (final value in values)
           PopupMenuItem(value: value, child: Text(itemLabel(value))),
       ],
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.lightGreen : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected
+                ? AppColors.primary.withValues(alpha: 0.36)
+                : const Color(0xFFDCE7DE),
           ),
         ),
         child: Row(
           children: [
+            Icon(
+              _filterIcon(label, context),
+              size: 18,
+              color: selected ? AppColors.primary : const Color(0xFF66736A),
+            ),
+            const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                valueLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: const Color(0xFF66736A),
+                    ),
+                  ),
+                  Text(
+                    valueLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const Icon(Icons.arrow_drop_down),
+            const Icon(Icons.keyboard_arrow_down_rounded, size: 19),
           ],
         ),
       ),
     );
+  }
+
+  IconData _filterIcon(String label, BuildContext context) {
+    if (label == context.l10n.mandiCropFilter) return Icons.grass_rounded;
+    if (label == context.l10n.mandiDistrictFilter) {
+      return Icons.location_on_outlined;
+    }
+    return Icons.storefront_outlined;
   }
 }
 
@@ -236,16 +287,49 @@ class _MandiPriceCard extends StatelessWidget {
         context.l10n.trendStable,
       ),
     };
-    return Card(
+    final showVerifiedTrend = price.provenance == MandiPriceProvenance.live;
+    return Container(
       key: Key('mandi_price_${price.id}'),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2ECE4)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D163B24),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.paleGreen,
+                    borderRadius: BorderRadius.circular(17),
+                  ),
+                  child: Image.asset(
+                    cropAssetPath(_cropKind(price.crop)),
+                    key: Key('mandi_crop_asset_${price.crop.name}'),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.grass_rounded,
+                      size: 34,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,53 +342,161 @@ class _MandiPriceCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         price.marketName,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
                       ),
-                      Text(price.district),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 14,
+                            color: Color(0xFF718078),
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              price.district,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: const Color(0xFF657269)),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-                Semantics(
-                  label: trend.$3,
-                  child: Icon(trend.$1, color: trend.$2),
-                ),
+                const SizedBox(width: 6),
+                if (showVerifiedTrend)
+                  Semantics(
+                    label: trend.$3,
+                    child: Container(
+                      key: Key('mandi_trend_${price.trend.name}'),
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: trend.$2.withValues(alpha: 0.10),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(trend.$1, color: trend.$2, size: 21),
+                    ),
+                  )
+                else
+                  Semantics(
+                    label: context.l10n.mandiTrendNotVerified,
+                    child: const Icon(
+                      Icons.info_outline_rounded,
+                      key: Key('mandi_trend_unverified'),
+                      color: Color(0xFF6F7D74),
+                      size: 22,
+                    ),
+                  ),
               ],
             ),
-            const Divider(height: 24),
-            Wrap(
-              spacing: 24,
-              runSpacing: 12,
-              children: [
-                _PriceValue(
-                  label: context.l10n.minimumPrice,
-                  value: '₹${price.minPrice}',
-                ),
-                _PriceValue(
-                  label: context.l10n.maximumPrice,
-                  value: '₹${price.maxPrice}',
-                ),
-                _PriceValue(
-                  label: context.l10n.modalPrice,
-                  value: '₹${price.modalPrice}',
-                  highlight: true,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.mandiPriceUnit(price.unit),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            Text(
-              context.l10n.mandiUpdatedAt(
-                DateFormat('dd MMM, h:mm a').format(price.updatedAt),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppColors.paleGreen,
+                borderRadius: BorderRadius.circular(15),
               ),
-              style: Theme.of(context).textTheme.bodySmall,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.modalPrice.toUpperCase(),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: const Color(0xFF607267),
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.45,
+                              ),
+                        ),
+                        const SizedBox(height: 1),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '₹${price.modalPrice}',
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.05,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      context.l10n.mandiPriceUnit(price.unit),
+                      textAlign: TextAlign.end,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFF526158),
+                        height: 1.15,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                Expanded(
+                  child: _PriceValue(
+                    label: context.l10n.minimumPrice,
+                    value: '₹${price.minPrice}',
+                  ),
+                ),
+                Container(width: 1, height: 28, color: const Color(0xFFE2E9E3)),
+                Expanded(
+                  child: _PriceValue(
+                    label: context.l10n.maximumPrice,
+                    value: '₹${price.maxPrice}',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _freshnessLabel(context, price),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: const Color(0xFF6F7D74),
+                fontSize: 11,
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  String _freshnessLabel(BuildContext context, MandiPrice price) {
+    final formatted = DateFormat('dd MMM, h:mm a').format(price.updatedAt);
+    return switch (price.provenance) {
+      MandiPriceProvenance.live => context.l10n.mandiUpdatedAt(formatted),
+      MandiPriceProvenance.cached => context.l10n.mandiCachedAt(formatted),
+      MandiPriceProvenance.bundledReference =>
+        context.l10n.mandiReferenceRecordedAt(formatted),
+      MandiPriceProvenance.unknown => context.l10n.mandiFreshnessUnavailable,
+    };
   }
 
   String _cropLabel(BuildContext context, MandiCrop crop) => switch (crop) {
@@ -316,37 +508,69 @@ class _MandiPriceCard extends StatelessWidget {
     MandiCrop.potato => context.l10n.potato,
     MandiCrop.onion => context.l10n.onion,
   };
+
+  CropKind _cropKind(MandiCrop crop) => switch (crop) {
+    MandiCrop.paddy => CropKind.paddy,
+    MandiCrop.wheat => CropKind.wheat,
+    MandiCrop.maize => CropKind.maize,
+    MandiCrop.mustard => CropKind.mustard,
+    MandiCrop.tomato => CropKind.tomato,
+    MandiCrop.potato => CropKind.potato,
+    MandiCrop.onion => CropKind.onion,
+  };
+}
+
+class _DataNotice extends StatelessWidget {
+  const _DataNotice({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF5F7F5),
+      borderRadius: BorderRadius.circular(13),
+      border: Border.all(color: const Color(0xFFE0E6E1)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.info_outline_rounded,
+          size: 17,
+          color: Color(0xFF607067),
+        ),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: const Color(0xFF56645B),
+              height: 1.3,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PriceValue extends StatelessWidget {
-  const _PriceValue({
-    required this.label,
-    required this.value,
-    this.highlight = false,
-  });
+  const _PriceValue({required this.label, required this.value});
 
   final String label;
   final String value;
-  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 88,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              color: highlight ? AppColors.primary : null,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 2),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+      ],
     );
   }
 }
@@ -369,7 +593,7 @@ class _MandiState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -388,4 +612,109 @@ class _MandiState extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MarketOverview extends StatelessWidget {
+  const _MarketOverview({required this.priceCount});
+
+  final int priceCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE8F6EA), Color(0xFFF6FBF6)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.storefront_rounded,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Text(
+              context.l10n.mandiPrices,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppColors.primaryDark,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          if (priceCount > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '$priceCount',
+                style: const TextStyle(
+                  color: AppColors.primaryDark,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MandiLoadingState extends StatelessWidget {
+  const _MandiLoadingState();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      key: const Key('mandi_loading_state'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        const _LoadingBlock(height: 64),
+        const SizedBox(height: 12),
+        Row(
+          children: const [
+            Expanded(child: _LoadingBlock(height: 48)),
+            SizedBox(width: 8),
+            Expanded(child: _LoadingBlock(height: 48)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const _LoadingBlock(height: 48),
+        const SizedBox(height: 16),
+        for (var index = 0; index < 3; index++) ...[
+          const _LoadingBlock(height: 194),
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+}
+
+class _LoadingBlock extends StatelessWidget {
+  const _LoadingBlock({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height,
+    decoration: BoxDecoration(
+      color: const Color(0xFFEAF0EB),
+      borderRadius: BorderRadius.circular(18),
+    ),
+  );
 }

@@ -15,6 +15,7 @@ class LocalMandiPriceDataSource {
       unit: 'quintal',
       updatedAt: DateTime(2026, 8, 6, 8, 30),
       trend: PriceTrend.up,
+      provenance: MandiPriceProvenance.bundledReference,
     ),
     MandiPrice(
       id: 'paddy-koley',
@@ -27,6 +28,7 @@ class LocalMandiPriceDataSource {
       unit: 'quintal',
       updatedAt: DateTime(2026, 8, 6, 8, 15),
       trend: PriceTrend.stable,
+      provenance: MandiPriceProvenance.bundledReference,
     ),
     MandiPrice(
       id: 'mustard-bankura',
@@ -39,6 +41,7 @@ class LocalMandiPriceDataSource {
       unit: 'quintal',
       updatedAt: DateTime(2026, 8, 6, 7, 55),
       trend: PriceTrend.up,
+      provenance: MandiPriceProvenance.bundledReference,
     ),
     MandiPrice(
       id: 'tomato-howrah',
@@ -51,6 +54,7 @@ class LocalMandiPriceDataSource {
       unit: 'quintal',
       updatedAt: DateTime(2026, 8, 6, 9, 5),
       trend: PriceTrend.down,
+      provenance: MandiPriceProvenance.bundledReference,
     ),
     MandiPrice(
       id: 'potato-kolkata',
@@ -63,6 +67,7 @@ class LocalMandiPriceDataSource {
       unit: 'quintal',
       updatedAt: DateTime(2026, 8, 6, 8, 45),
       trend: PriceTrend.stable,
+      provenance: MandiPriceProvenance.bundledReference,
     ),
   ];
 }

@@ -40,7 +40,7 @@ class UserProfile {
     id: json['id'] as String,
     phone: json['phone'] as String,
     fullName: json['name'] as String?,
-    preferredLanguage: json['preferredLanguage'] as String? ?? 'bn',
+    preferredLanguage: json['preferredLanguage'] as String? ?? 'en',
     profilePhotoPath: json['profilePhotoPath'] as String?,
     profilePhotoUrl: json['profilePhotoUrl'] as String?,
     state: json['state'] as String?,

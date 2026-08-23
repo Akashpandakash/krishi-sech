@@ -8,8 +8,11 @@ import 'package:krishi_sech/features/ai_assistant/data/datasources/remote_ai_cha
 import 'package:krishi_sech/features/ai_assistant/data/repositories/local_ai_response_repository.dart';
 import 'package:krishi_sech/features/ai_assistant/domain/entities/chat_message.dart';
 import 'package:krishi_sech/features/ai_assistant/domain/repositories/ai_chat_gateway.dart';
+import 'package:krishi_sech/features/ai_assistant/domain/repositories/ai_response_repository.dart';
 import 'package:krishi_sech/features/ai_assistant/presentation/controllers/ai_chat_controller.dart';
+import 'package:krishi_sech/features/location/domain/entities/farm_location.dart';
 import 'package:krishi_sech/features/location/presentation/controllers/location_controller.dart';
+import 'package:krishi_sech/features/weather/domain/entities/current_weather.dart';
 import 'package:krishi_sech/features/weather/presentation/controllers/weather_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,10 +30,15 @@ void main() {
       expect(body['message'], 'আজ কি সেচ দেব?');
       if (requests == 1) return http.Response('', 503);
       return http.Response.bytes(
-        utf8.encode(jsonEncode({
-          'success': true,
-          'data': {'reply': 'আজ বৃষ্টি হলে সেচ স্থগিত রাখুন।', 'model': 'test'},
-        })),
+        utf8.encode(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'reply': 'আজ বৃষ্টি হলে সেচ স্থগিত রাখুন।',
+              'model': 'test',
+            },
+          }),
+        ),
         200,
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
@@ -72,6 +80,7 @@ void main() {
         controller.messages.last.text,
         'मिट्टी की नमी जाँचकर सिंचाई करें।',
       );
+      expect(controller.messages.last.provenance, AiMessageProvenance.remote);
 
       final restored = AiChatController(
         repository: const LocalAiResponseRepository(),
@@ -84,6 +93,7 @@ void main() {
       expect(restored.messages, hasLength(2));
       expect(restored.messages.first.author, ChatAuthor.user);
       expect(restored.messages.last.text, 'मिट्टी की नमी जाँचकर सिंचाई करें।');
+      expect(restored.messages.last.provenance, AiMessageProvenance.remote);
     },
   );
 
@@ -102,6 +112,60 @@ void main() {
       expect(controller.isTyping, isFalse);
       expect(controller.canRetry, isTrue);
       expect(controller.messages.last.responseType, isNotNull);
+      expect(controller.messages.last.provenance, AiMessageProvenance.fallback);
+    },
+  );
+
+  test('intentional local guidance is explicitly marked local', () async {
+    final controller = AiChatController(
+      repository: const LocalAiResponseRepository(),
+      locationController: LocationController.inMemory(),
+      weatherController: WeatherController.inMemory(),
+    );
+
+    expect(await controller.submit('Which fertilizer should I use?'), isTrue);
+    expect(controller.messages.last.provenance, AiMessageProvenance.local);
+  });
+
+  test('unknown legacy history remains unverified', () async {
+    SharedPreferences.setMockInitialValues({
+      LocalAiChatHistoryStore.historyKey: jsonEncode([
+        {
+          'author': 'assistant',
+          'createdAt': DateTime(2026).toIso8601String(),
+          'text': 'Previously saved guidance',
+          'responseType': null,
+        },
+      ]),
+    });
+    final store = LocalAiChatHistoryStore(
+      await SharedPreferences.getInstance(),
+    );
+
+    final history = await store.load();
+
+    expect(history.single.provenance, AiMessageProvenance.unknown);
+  });
+
+  test(
+    'service failure without a safe fallback never creates an answer',
+    () async {
+      final controller = AiChatController(
+        repository: const _ThrowingLocalRepository(),
+        gateway: const _FailingGateway(),
+        locationController: LocationController.inMemory(),
+        weatherController: WeatherController.inMemory(),
+      );
+
+      expect(await controller.submit('How is my crop?'), isFalse);
+      expect(controller.isTyping, isFalse);
+      expect(controller.canRetry, isTrue);
+      expect(
+        controller.messages.where(
+          (message) => message.author == ChatAuthor.assistant,
+        ),
+        isEmpty,
+      );
     },
   );
 }
@@ -129,4 +193,16 @@ class _FailingGateway implements AiChatGateway {
     required String language,
     required List<ChatMessage> history,
   }) => throw const AiChatFailure(AiChatFailureType.transient);
+}
+
+class _ThrowingLocalRepository implements AiResponseRepository {
+  const _ThrowingLocalRepository();
+
+  @override
+  Future<AiResponseType> generateResponse({
+    required String question,
+    FarmLocation? location,
+    CurrentWeather? weather,
+    List<String> savedCrops = const [],
+  }) => throw StateError('No safe local guidance is available');
 }

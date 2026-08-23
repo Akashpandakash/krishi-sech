@@ -38,6 +38,7 @@ class LocalAiChatHistoryStore {
     'createdAt': message.createdAt.toIso8601String(),
     'text': message.text,
     'responseType': message.responseType?.name,
+    'provenance': message.provenance.name,
   };
 
   ChatMessage _fromJson(Map<String, dynamic> json) => ChatMessage(
@@ -47,5 +48,14 @@ class LocalAiChatHistoryStore {
     responseType: json['responseType'] == null
         ? null
         : AiResponseType.values.byName(json['responseType'] as String),
+    provenance: _provenanceFromJson(json['provenance']),
   );
+
+  AiMessageProvenance _provenanceFromJson(Object? value) {
+    if (value is! String) return AiMessageProvenance.unknown;
+    for (final provenance in AiMessageProvenance.values) {
+      if (provenance.name == value) return provenance;
+    }
+    return AiMessageProvenance.unknown;
+  }
 }

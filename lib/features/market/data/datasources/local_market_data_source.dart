@@ -12,6 +12,7 @@ class LocalMarketDataSource {
       unit: MarketUnit.bag,
       stockQuantity: 48,
       vendor: 'Krishi Sech Seeds Cooperative',
+      provenance: MarketProductProvenance.bundledCatalog,
     ),
     MarketProduct(
       id: 'organic-fertilizer',
@@ -21,6 +22,7 @@ class LocalMarketDataSource {
       unit: MarketUnit.pack,
       stockQuantity: 32,
       vendor: 'Green Soil Organics',
+      provenance: MarketProductProvenance.bundledCatalog,
     ),
     MarketProduct(
       id: 'garden-sprayer',
@@ -30,6 +32,7 @@ class LocalMarketDataSource {
       unit: MarketUnit.piece,
       stockQuantity: 12,
       vendor: 'Bharat Farm Tools',
+      provenance: MarketProductProvenance.bundledCatalog,
     ),
     MarketProduct(
       id: 'tomato-seeds',
@@ -39,6 +42,7 @@ class LocalMarketDataSource {
       unit: MarketUnit.pack,
       stockQuantity: 0,
       vendor: 'Krishi Sech Seeds Cooperative',
+      provenance: MarketProductProvenance.bundledCatalog,
     ),
   ];
 }

@@ -2,8 +2,13 @@ import 'package:krishi_sech/features/notifications/domain/entities/app_notificat
 import 'package:krishi_sech/features/notifications/domain/repositories/app_notification_repository.dart';
 
 class LocalAppNotificationRepository implements AppNotificationRepository {
-  LocalAppNotificationRepository({List<AppNotification>? notifications})
-    : _notifications = List.of(notifications ?? demoNotifications());
+  LocalAppNotificationRepository({
+    List<AppNotification>? notifications,
+    bool seedDemoNotifications = false,
+  }) : _notifications = List.of(
+         notifications ??
+             (seedDemoNotifications ? demoNotifications() : const []),
+       );
 
   final List<AppNotification> _notifications;
 

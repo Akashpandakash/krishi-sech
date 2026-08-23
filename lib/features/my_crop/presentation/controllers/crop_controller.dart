@@ -16,6 +16,7 @@ class CropController extends ChangeNotifier {
   bool _hasUserCrops = false;
   bool _isLoading = false;
   bool _isMutationInProgress = false;
+  Future<void>? _refreshInFlight;
   Object? _error;
 
   List<Crop> get crops => List.unmodifiable(_crops);
@@ -72,8 +73,19 @@ class CropController extends ChangeNotifier {
     return null;
   }
 
-  Future<void> refresh() async {
-    if (repository == null) return;
+  Future<void> refresh() {
+    if (repository == null) return Future<void>.value();
+    final inFlight = _refreshInFlight;
+    if (inFlight != null) return inFlight;
+    late final Future<void> operation;
+    operation = _refresh().whenComplete(() {
+      if (identical(_refreshInFlight, operation)) _refreshInFlight = null;
+    });
+    _refreshInFlight = operation;
+    return operation;
+  }
+
+  Future<void> _refresh() async {
     _isLoading = true;
     _error = null;
     _logRefresh('loading');

@@ -20,6 +20,7 @@ AppNotification _notification({bool isRead = false}) => AppNotification(
 Future<AppNotificationController> _pumpNotifications(
   WidgetTester tester, {
   required List<AppNotification> notifications,
+  Locale locale = const Locale('en'),
 }) async {
   final controller = AppNotificationController(
     LocalAppNotificationRepository(notifications: notifications),
@@ -30,7 +31,7 @@ Future<AppNotificationController> _pumpNotifications(
     AppNotificationScope(
       controller: controller,
       child: MaterialApp(
-        locale: const Locale('en'),
+        locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -48,6 +49,23 @@ Future<AppNotificationController> _pumpNotifications(
 }
 
 void main() {
+  test('repository is production-safe by default', () async {
+    final repository = LocalAppNotificationRepository();
+
+    expect(await repository.getNotifications(), isEmpty);
+  });
+
+  test(
+    'development can explicitly opt into demo notification fixtures',
+    () async {
+      final repository = LocalAppNotificationRepository(
+        seedDemoNotifications: true,
+      );
+
+      expect(await repository.getNotifications(), hasLength(3));
+    },
+  );
+
   testWidgets('bell tap opens Notifications page', (tester) async {
     await _pumpNotifications(tester, notifications: [_notification()]);
 
@@ -110,6 +128,37 @@ void main() {
     expect(find.byKey(const Key('notifications_empty_state')), findsOneWidget);
     expect(find.text('No notifications yet'), findsOneWidget);
   });
+
+  for (final locale in const [Locale('en'), Locale('bn'), Locale('hi')]) {
+    testWidgets(
+      '${locale.languageCode} production-empty notifications stay badge-free',
+      (tester) async {
+        final controller = await _pumpNotifications(
+          tester,
+          notifications: const [],
+          locale: locale,
+        );
+
+        expect(controller.notifications, isEmpty);
+        expect(controller.hasUnread, isFalse);
+        expect(
+          tester
+              .widget<Badge>(find.byKey(const Key('home_notification_badge')))
+              .isLabelVisible,
+          isFalse,
+        );
+
+        await tester.tap(find.byKey(const Key('home_notification_bell')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('notifications_empty_state')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('back navigation returns from Notifications to Home', (
     tester,

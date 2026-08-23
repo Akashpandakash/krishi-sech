@@ -3,252 +3,243 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:krishi_sech/app/router/app_routes.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
+import 'package:krishi_sech/app/theme/app_motion.dart';
 import 'package:krishi_sech/l10n/l10n.dart';
 import 'package:krishi_sech/shared/presentation/widgets/app_pressable.dart';
 
-class OnboardingPage extends StatelessWidget {
+class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
+
+  @override
+  State<OnboardingPage> createState() => _OnboardingPageState();
+}
+
+class _OnboardingPageState extends State<OnboardingPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entranceController;
+
+  @override
+  void initState() {
+    super.initState();
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 760),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _entranceController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paleGreen,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isCompact = constraints.maxHeight < 720;
-            final horizontalPadding = constraints.maxWidth < 360 ? 14.0 : 20.0;
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0, 0.62, 1],
+            colors: [Color(0xFFFFFFFF), Color(0xFFF7FBF7), Color(0xFFEDF7EE)],
+          ),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxHeight < 700;
+              final narrow = constraints.maxWidth < 360;
+              final horizontalPadding = narrow ? 18.0 : 24.0;
+              final contentWidth = math.min(constraints.maxWidth, 620.0);
+              final heroHeight = (constraints.maxHeight * 0.35).clamp(
+                compact ? 206.0 : 232.0,
+                320.0,
+              );
 
-            return Stack(
-              children: [
-                const Positioned(
-                  top: -32,
-                  left: -30,
-                  child: _DecorativeLeaves(size: 132),
-                ),
-                const Positioned(
-                  top: 132,
-                  right: -25,
-                  child: _DecorativeLeaves(size: 76),
-                ),
-                SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              horizontalPadding,
-                              6,
-                              horizontalPadding,
-                              0,
-                            ),
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton.icon(
-                                key: const Key('onboarding_skip'),
-                                onPressed: () {
-                                  Navigator.of(
-                                    context,
-                                  ).pushReplacementNamed(AppRoutes.login);
-                                },
-                                label: Text(context.l10n.skip),
-                                iconAlignment: IconAlignment.end,
-                                icon: const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 19,
-                                ),
-                              ),
-                            ),
+              return Stack(
+                children: [
+                  const _CornerLeaf(
+                    alignment: Alignment.topLeft,
+                    rotation: -0.28,
+                  ),
+                  const _CornerLeaf(
+                    alignment: Alignment.topRight,
+                    rotation: 0.24,
+                    mirror: true,
+                  ),
+                  Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const ClampingScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPadding,
+                            compact ? 4 : 8,
+                            horizontalPadding,
+                            compact ? 12 : 18,
                           ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: horizontalPadding,
-                            ),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 720),
+                          child: Center(
+                            child: SizedBox(
+                              width: contentWidth,
                               child: Column(
                                 children: [
-                                  _WelcomePill(compact: isCompact),
-                                  SizedBox(height: isCompact ? 13 : 20),
-                                  const _Heading(),
-                                  SizedBox(height: isCompact ? 12 : 17),
-                                  Text(
-                                    context.l10n.onboarding1Description,
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context).textTheme.bodyLarge
-                                        ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
-                                          height: 1.42,
-                                        ),
+                                  _Entrance(
+                                    controller: _entranceController,
+                                    interval: const Interval(0, 0.46),
+                                    offset: const Offset(0, -0.025),
+                                    child: const _TopBar(),
                                   ),
-                                  SizedBox(height: isCompact ? 18 : 25),
-                                  const _FeatureStrip(),
-                                  SizedBox(height: isCompact ? 14 : 22),
-                                  _FarmerVisual(
-                                    height: math.max(
-                                      isCompact ? 150 : 190,
-                                      math.min(
-                                        constraints.maxHeight * 0.25,
-                                        245,
-                                      ),
-                                    ),
+                                  SizedBox(height: compact ? 14 : 18),
+                                  _Entrance(
+                                    controller: _entranceController,
+                                    interval: const Interval(0.1, 0.62),
+                                    child: const _Introduction(),
+                                  ),
+                                  SizedBox(height: compact ? 16 : 22),
+                                  _Entrance(
+                                    controller: _entranceController,
+                                    interval: const Interval(0.2, 0.74),
+                                    child: _FarmVisual(height: heroHeight),
+                                  ),
+                                  SizedBox(height: compact ? 14 : 18),
+                                  _Entrance(
+                                    controller: _entranceController,
+                                    interval: const Interval(0.32, 0.86),
+                                    child: const _Benefits(),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                          const Spacer(),
-                          const _BottomCard(),
-                        ],
+                        ),
                       ),
-                    ),
+                      Center(
+                        child: SizedBox(
+                          width: contentWidth,
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              horizontalPadding,
+                              compact ? 8 : 12,
+                              horizontalPadding,
+                              compact ? 14 : 18,
+                            ),
+                            child: _Entrance(
+                              controller: _entranceController,
+                              interval: const Interval(0.46, 1),
+                              offset: const Offset(0, 0.025),
+                              child: const _BottomActions(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 }
 
-class _WelcomePill extends StatelessWidget {
-  const _WelcomePill({required this.compact});
-
-  final bool compact;
+class _TopBar extends StatelessWidget {
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 13 : 16,
-        vertical: compact ? 7 : 9,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.lightGreen,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.eco_rounded, color: AppColors.primary, size: 18),
-          const SizedBox(width: 7),
-          Text(
-            context.l10n.onboardingWelcome,
-            style: const TextStyle(
+    return Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryDark.withValues(alpha: 0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Image.asset('assets/logo/krishi_sech_logo.png'),
+        ),
+        const SizedBox(width: 11),
+        const Expanded(
+          child: Text(
+            'KRISHI SECH',
+            maxLines: 1,
+            overflow: TextOverflow.fade,
+            style: TextStyle(
               color: AppColors.primaryDark,
-              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.25,
             ),
           ),
-        ],
-      ),
+        ),
+        TextButton(
+          key: const Key('onboarding_skip'),
+          onPressed: () {
+            Navigator.of(context).pushReplacementNamed(AppRoutes.login);
+          },
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            minimumSize: const Size(64, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          child: Text(context.l10n.skip),
+        ),
+      ],
     );
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading();
+class _Introduction extends StatelessWidget {
+  const _Introduction();
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.headlineLarge?.copyWith(
-      fontWeight: FontWeight.w900,
-      height: 1.05,
-      letterSpacing: -0.8,
-    );
-
     return Column(
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            context.l10n.onboarding1HeadingLine1,
-            style: style?.copyWith(color: AppColors.primaryDark),
+        Text(
+          'Plan Better.\nGrow Better.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.displaySmall?.copyWith(
+            color: AppColors.primaryDark,
+            fontSize: 42,
+            fontWeight: FontWeight.w900,
+            height: 1.04,
+            letterSpacing: -1.25,
           ),
         ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            context.l10n.onboarding1HeadingLine2,
-            style: style?.copyWith(color: AppColors.primary),
-          ),
-        ),
-        const SizedBox(height: 13),
+        const SizedBox(height: 12),
         Container(
-          width: 46,
-          height: 4,
+          width: 44,
+          height: 3,
           decoration: BoxDecoration(
             color: AppColors.primary,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(99),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _FeatureStrip extends StatelessWidget {
-  const _FeatureStrip();
-
-  @override
-  Widget build(BuildContext context) {
-    final items = [
-      _FeatureData(Icons.event_note_outlined, context.l10n.planBetter),
-      _FeatureData(Icons.spa_outlined, context.l10n.growBetter),
-      _FeatureData(Icons.storefront_outlined, context.l10n.sellBetter),
-      _FeatureData(Icons.trending_up_rounded, context.l10n.earnBetter),
-    ];
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        for (var index = 0; index < items.length; index++) ...[
-          Expanded(child: _FeatureItem(data: items[index])),
-          if (index != items.length - 1)
-            Container(
-              width: 1,
-              height: 54,
-              color: Theme.of(context).colorScheme.outlineVariant,
+        const SizedBox(height: 12),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Text(
+            'Manage your crops, get smart farming guidance, and make better decisions every day.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: const Color(0xFF53645A),
+              fontSize: 16.5,
+              height: 1.48,
             ),
-        ],
-      ],
-    );
-  }
-}
-
-class _FeatureItem extends StatelessWidget {
-  const _FeatureItem({required this.data});
-
-  final _FeatureData data;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: const BoxDecoration(
-            color: AppColors.lightGreen,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(data.icon, color: AppColors.primary, size: 22),
-        ),
-        const SizedBox(height: 7),
-        Text(
-          data.label,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.primaryDark,
-            fontWeight: FontWeight.w700,
-            height: 1.15,
           ),
         ),
       ],
@@ -256,54 +247,76 @@ class _FeatureItem extends StatelessWidget {
   }
 }
 
-class _FarmerVisual extends StatelessWidget {
-  const _FarmerVisual({required this.height});
+class _FarmVisual extends StatelessWidget {
+  const _FarmVisual({required this.height});
 
   final double height;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Container(
       height: height,
       width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryDark.withValues(alpha: 0.15),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(28),
         child: Stack(
           fit: StackFit.expand,
           children: [
             Image.asset(
               'assets/images/splash_farmland.png',
               fit: BoxFit.cover,
-              alignment: Alignment.bottomCenter,
+              alignment: Alignment.center,
             ),
-            DecoratedBox(
+            const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  stops: [0, 0.55, 1],
                   colors: [
-                    Colors.white.withValues(alpha: 0.08),
-                    AppColors.primaryDark.withValues(alpha: 0.18),
+                    Color(0x12FFFFFF),
+                    Color(0x0014532D),
+                    Color(0x66103320),
                   ],
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.bottomCenter,
+            Positioned(
+              left: 16,
+              bottom: 14,
               child: Container(
-                width: height * 0.49,
-                height: height * 0.72,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFE0B2).withValues(alpha: 0.96),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(80),
-                  ),
-                  border: Border.all(color: Colors.white, width: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 8,
                 ),
-                child: Icon(
-                  Icons.person_rounded,
-                  size: height * 0.55,
-                  color: AppColors.primaryDark,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.eco_rounded, color: AppColors.primary, size: 18),
+                    SizedBox(width: 7),
+                    Text(
+                      'Your farm. Your future.',
+                      style: TextStyle(
+                        color: AppColors.primaryDark,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -314,89 +327,235 @@ class _FarmerVisual extends StatelessWidget {
   }
 }
 
-class _BottomCard extends StatelessWidget {
-  const _BottomCard();
+class _Benefits extends StatelessWidget {
+  const _Benefits();
 
   @override
   Widget build(BuildContext context) {
+    const benefits = [
+      _BenefitData(Icons.calendar_month_outlined, 'Plan Your\nCrops'),
+      _BenefitData(Icons.auto_awesome_outlined, 'Get Smart\nAdvice'),
+      _BenefitData(Icons.trending_up_rounded, 'Improve Your\nYield'),
+    ];
+
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDark.withValues(alpha: 0.09),
-            blurRadius: 24,
-            offset: const Offset(0, -8),
-          ),
+        color: Colors.white.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var index = 0; index < benefits.length; index++) ...[
+            Expanded(child: _BenefitItem(data: benefits[index])),
+            if (index != benefits.length - 1)
+              Container(
+                width: 1,
+                height: 76,
+                margin: const EdgeInsets.only(top: 4),
+                color: AppColors.primary.withValues(alpha: 0.1),
+              ),
+          ],
         ],
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Row(
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: const BoxDecoration(
-                  color: AppColors.lightGreen,
-                  shape: BoxShape.circle,
+    );
+  }
+}
+
+class _BenefitItem extends StatelessWidget {
+  const _BenefitItem({required this.data});
+
+  final _BenefitData data;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 54,
+          height: 54,
+          decoration: const BoxDecoration(
+            color: AppColors.lightGreen,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(data.icon, color: AppColors.primary, size: 27),
+        ),
+        const SizedBox(height: 9),
+        Text(
+          data.label,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: AppColors.primaryDark,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            height: 1.2,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BottomActions extends StatelessWidget {
+  const _BottomActions();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const _StepDot(active: true),
+            const SizedBox(width: 7),
+            const _StepDot(),
+            const SizedBox(width: 7),
+            const _StepDot(),
+            const SizedBox(width: 12),
+            Text(
+              'Step 1 of 3',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: const Color(0xFF65736A),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        AppPressable(
+          haptic: AppPressableHaptic.selection,
+          child: SizedBox(
+            width: double.infinity,
+            height: 60,
+            child: FilledButton(
+              key: const Key('onboarding_next'),
+              onPressed: () {
+                Navigator.of(
+                  context,
+                ).pushReplacementNamed(AppRoutes.onboardingSecond);
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 2,
+                shadowColor: AppColors.primaryDark.withValues(alpha: 0.24),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(
-                  Icons.dashboard_customize_outlined,
-                  color: AppColors.primary,
-                  size: 29,
+                textStyle: const TextStyle(
+                  fontSize: 17.5,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      context.l10n.allInOneApp,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.primaryDark,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      context.l10n.allInOneSubtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const _PageIndicators(activeIndex: 0),
-                  ],
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(context.l10n.next),
+                  const SizedBox(width: 9),
+                  const Icon(Icons.arrow_forward_rounded, size: 21),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepDot extends StatelessWidget {
+  const _StepDot({this.active = false});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: AppMotion.standard,
+      curve: AppMotion.standardCurve,
+      width: active ? 25 : 7,
+      height: 7,
+      decoration: BoxDecoration(
+        color: active
+            ? AppColors.primary
+            : AppColors.primary.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(99),
+      ),
+    );
+  }
+}
+
+class _Entrance extends StatelessWidget {
+  const _Entrance({
+    required this.controller,
+    required this.interval,
+    required this.child,
+    this.offset = const Offset(0, 0.035),
+  });
+
+  final AnimationController controller;
+  final Interval interval;
+  final Offset offset;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (AppMotion.reduceMotion(context)) return child;
+    final animation = CurvedAnimation(
+      parent: controller,
+      curve: Interval(
+        interval.begin,
+        interval.end,
+        curve: AppMotion.emphasizedCurve,
+      ),
+    );
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: offset,
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _CornerLeaf extends StatelessWidget {
+  const _CornerLeaf({
+    required this.alignment,
+    required this.rotation,
+    this.mirror = false,
+  });
+
+  final Alignment alignment;
+  final double rotation;
+  final bool mirror;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Align(
+          alignment: alignment,
+          child: Transform.translate(
+            offset: Offset(mirror ? 42 : -42, -38),
+            child: Transform.rotate(
+              angle: rotation,
+              child: Transform.flip(
+                flipX: mirror,
+                child: Icon(
+                  Icons.eco_rounded,
+                  size: 136,
+                  color: AppColors.primary.withValues(alpha: 0.045),
                 ),
               ),
-              const SizedBox(width: 12),
-              AppPressable(
-                haptic: AppPressableHaptic.selection,
-                child: IconButton.filled(
-                  key: const Key('onboarding_next'),
-                  tooltip: context.l10n.next,
-                  onPressed: () {
-                    Navigator.of(
-                      context,
-                    ).pushReplacementNamed(AppRoutes.onboardingSecond);
-                  },
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size.square(58),
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 27),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -404,54 +563,8 @@ class _BottomCard extends StatelessWidget {
   }
 }
 
-class _PageIndicators extends StatelessWidget {
-  const _PageIndicators({required this.activeIndex});
-
-  final int activeIndex;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: List.generate(3, (index) {
-        final isActive = index == activeIndex;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          width: isActive ? 24 : 7,
-          height: 7,
-          margin: const EdgeInsets.only(right: 6),
-          decoration: BoxDecoration(
-            color: isActive
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(10),
-          ),
-        );
-      }),
-    );
-  }
-}
-
-class _DecorativeLeaves extends StatelessWidget {
-  const _DecorativeLeaves({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: 0.32,
-      child: Icon(
-        Icons.eco_rounded,
-        size: size,
-        color: AppColors.primary,
-        shadows: const [Shadow(color: AppColors.lightGreen, blurRadius: 18)],
-      ),
-    );
-  }
-}
-
-class _FeatureData {
-  const _FeatureData(this.icon, this.label);
+class _BenefitData {
+  const _BenefitData(this.icon, this.label);
 
   final IconData icon;
   final String label;

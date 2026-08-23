@@ -81,7 +81,7 @@ abstract final class AppLanguageCatalog {
 
   static AppLanguage fromCode(String? code) => languages.firstWhere(
     (language) => language.code == code,
-    orElse: () => languages.firstWhere((language) => language.code == 'bn'),
+    orElse: () => languages.firstWhere((language) => language.code == 'en'),
   );
 
   static List<AppLanguage> search(String query) {

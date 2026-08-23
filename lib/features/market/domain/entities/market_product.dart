@@ -9,6 +9,8 @@ enum MarketProductKind {
 
 enum MarketUnit { bag, pack, piece }
 
+enum MarketProductProvenance { liveInventory, bundledCatalog, unknown }
+
 class MarketProduct {
   const MarketProduct({
     required this.id,
@@ -18,6 +20,7 @@ class MarketProduct {
     required this.unit,
     required this.stockQuantity,
     required this.vendor,
+    this.provenance = MarketProductProvenance.unknown,
   });
 
   final String id;
@@ -27,6 +30,9 @@ class MarketProduct {
   final MarketUnit unit;
   final int stockQuantity;
   final String vendor;
+  final MarketProductProvenance provenance;
 
   bool get isAvailable => stockQuantity > 0;
+  bool get hasVerifiedLiveInventory =>
+      provenance == MarketProductProvenance.liveInventory;
 }

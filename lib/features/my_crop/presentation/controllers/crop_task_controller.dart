@@ -24,8 +24,11 @@ class CropTaskController extends ChangeNotifier {
   final Duration operationTimeout;
   final CropTaskRuleService _ruleService = const CropTaskRuleService();
   final List<CropTask> _tasks = [];
-  bool _syncing = false;
-  bool _syncAgain = false;
+  Future<void> _operationTail = Future<void>.value();
+  Future<void>? _refreshInFlight;
+  Future<void>? _rescheduleInFlight;
+  final Map<int, String> _scheduledNotificationSignatures = {};
+  final Set<int> _cancelledNotificationIds = {};
   bool _isLoading = false;
   Object? _error;
 
@@ -79,7 +82,7 @@ class CropTaskController extends ChangeNotifier {
     controller._tasks.addAll(await repository.getTasks());
     cropController.addListener(controller._onCropsChanged);
     await controller._synchronizeGeneratedTasks();
-    unawaited(controller.reschedulePendingNotifications());
+    await controller.reschedulePendingNotifications();
     return controller;
   }
 
@@ -116,18 +119,31 @@ class CropTaskController extends ChangeNotifier {
   List<CropTask> tasksForCrop(String cropId) =>
       tasks.where((task) => task.cropId == cropId).toList(growable: false);
 
-  Future<void> refresh() async {
-    if (repository == null) return;
+  Future<void> refresh() {
+    if (repository == null) return Future<void>.value();
+    final inFlight = _refreshInFlight;
+    if (inFlight != null) return inFlight;
+    late final Future<void> operation;
+    operation = _refresh().whenComplete(() {
+      if (identical(_refreshInFlight, operation)) _refreshInFlight = null;
+    });
+    _refreshInFlight = operation;
+    return operation;
+  }
+
+  Future<void> _refresh() async {
     _isLoading = true;
     _error = null;
     _logRefresh('loading');
     notifyListeners();
     try {
-      await _waitForSynchronization();
-      _tasks
-        ..clear()
-        ..addAll(await repository!.getTasks().timeout(operationTimeout));
-      await _synchronizeGeneratedTasks().timeout(operationTimeout);
+      await _serializeOperation(() async {
+        _tasks
+          ..clear()
+          ..addAll(await repository!.getTasks().timeout(operationTimeout));
+        await _synchronizeGeneratedTasksUnlocked().timeout(operationTimeout);
+        await _reschedulePendingNotificationsUnlocked();
+      });
       _logRefresh('success count=${tasks.length}');
     } catch (error) {
       _error = error;
@@ -144,21 +160,25 @@ class CropTaskController extends ChangeNotifier {
   }
 
   Future<void> addTask(CropTask task) async {
-    var saved = await repository?.addTask(task) ?? task;
-    saved = await _ensureNotificationId(saved);
-    _tasks.add(saved);
-    await _scheduleReminder(saved);
+    await _serializeOperation(() async {
+      var saved = await repository?.addTask(task) ?? task;
+      saved = await _ensureNotificationId(saved);
+      _tasks.add(saved);
+      await _scheduleReminder(saved);
+    });
     notifyListeners();
   }
 
   Future<void> updateTask(CropTask task) async {
-    final index = _tasks.indexWhere((item) => item.id == task.id);
-    if (index == -1) return;
-    await _cancelReminder(_tasks[index]);
-    var updated = task.copyWith(updatedAt: DateTime.now());
-    updated = await _ensureNotificationId(updated);
-    _tasks[index] = await repository?.updateTask(updated) ?? updated;
-    await _scheduleReminder(_tasks[index]);
+    await _serializeOperation(() async {
+      final index = _tasks.indexWhere((item) => item.id == task.id);
+      if (index == -1) return;
+      await _cancelReminder(_tasks[index]);
+      var updated = task.copyWith(updatedAt: DateTime.now());
+      updated = await _ensureNotificationId(updated);
+      _tasks[index] = await repository?.updateTask(updated) ?? updated;
+      await _scheduleReminder(_tasks[index]);
+    });
     notifyListeners();
   }
 
@@ -170,49 +190,62 @@ class CropTaskController extends ChangeNotifier {
   }
 
   Future<void> deleteTask(String id) async {
-    final index = _tasks.indexWhere((task) => task.id == id);
-    if (index == -1) return;
-    final task = _tasks[index];
-    await _cancelReminder(task);
-    if (task.isGenerated) {
-      final deleted = task.copyWith(isDeleted: true, updatedAt: DateTime.now());
-      _tasks[index] = await repository?.updateTask(deleted) ?? deleted;
-    } else {
-      _tasks.removeAt(index);
-      await repository?.deleteTask(id);
-    }
+    await _serializeOperation(() async {
+      final index = _tasks.indexWhere((task) => task.id == id);
+      if (index == -1) return;
+      final task = _tasks[index];
+      await _cancelReminder(task);
+      if (task.isGenerated) {
+        final deleted = task.copyWith(
+          isDeleted: true,
+          updatedAt: DateTime.now(),
+        );
+        _tasks[index] = await repository?.updateTask(deleted) ?? deleted;
+      } else {
+        _tasks.removeAt(index);
+        await repository?.deleteTask(id);
+      }
+    });
     notifyListeners();
   }
 
   Future<void> removeTasksForDeletedCrop(String cropId) async {
-    final related = _tasks
-        .where((task) => task.cropId == cropId)
-        .toList(growable: false);
-    for (final task in related) {
-      await _cancelReminder(task);
-    }
-    _tasks.removeWhere((task) => task.cropId == cropId);
-    await repository?.deleteTasksForCrop(cropId);
-    if (_syncing) _syncAgain = true;
+    await _serializeOperation(() async {
+      final related = _tasks
+          .where((task) => task.cropId == cropId)
+          .toList(growable: false);
+      for (final task in related) {
+        await _cancelReminder(task);
+      }
+      _tasks.removeWhere((task) => task.cropId == cropId);
+      await repository?.deleteTasksForCrop(cropId);
+    });
     notifyListeners();
   }
 
-  Future<void> _waitForSynchronization() async {
-    if (!_syncing) return;
-    final deadline = DateTime.now().add(operationTimeout);
-    while (_syncing) {
-      if (DateTime.now().isAfter(deadline)) {
-        throw TimeoutException('Crop task synchronization timed out');
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+  Future<void> reschedulePendingNotifications() {
+    final inFlight = _rescheduleInFlight;
+    if (inFlight != null) return inFlight;
+    late final Future<void> operation;
+    operation = _serializeOperation(_reschedulePendingNotificationsUnlocked)
+        .whenComplete(() {
+          if (identical(_rescheduleInFlight, operation)) {
+            _rescheduleInFlight = null;
+          }
+        });
+    _rescheduleInFlight = operation;
+    return operation;
   }
 
-  Future<void> reschedulePendingNotifications() async {
-    for (var index = 0; index < _tasks.length; index++) {
-      var task = _tasks[index];
-      task = await _ensureNotificationId(task);
-      _tasks[index] = task;
+  Future<void> _reschedulePendingNotificationsUnlocked() async {
+    final taskIds = _tasks.map((task) => task.id).toList(growable: false);
+    for (final taskId in taskIds) {
+      final index = _tasks.indexWhere((task) => task.id == taskId);
+      if (index == -1) continue;
+      final task = await _ensureNotificationId(_tasks[index]);
+      final currentIndex = _tasks.indexWhere((item) => item.id == taskId);
+      if (currentIndex == -1) continue;
+      _tasks[currentIndex] = task;
       await _scheduleReminder(task);
     }
   }
@@ -254,57 +287,49 @@ class CropTaskController extends ChangeNotifier {
   }
 
   Future<void> _synchronizeGeneratedTasks() async {
-    if (_syncing) {
-      _syncAgain = true;
-      return;
+    await _serializeOperation(_synchronizeGeneratedTasksUnlocked);
+    notifyListeners();
+  }
+
+  Future<void> _synchronizeGeneratedTasksUnlocked() async {
+    final validIds = cropController.crops.map((crop) => crop.id).toSet();
+    final orphanCropIds = _tasks
+        .where((task) => !validIds.contains(task.cropId))
+        .map((task) => task.cropId)
+        .toSet();
+    for (final cropId in orphanCropIds) {
+      final related = _tasks
+          .where((task) => task.cropId == cropId)
+          .toList(growable: false);
+      for (final task in related) {
+        await _cancelReminder(task);
+      }
+      _tasks.removeWhere((task) => task.cropId == cropId);
+      await repository!.deleteTasksForCrop(cropId);
     }
-    _syncing = true;
-    try {
-      do {
-        _syncAgain = false;
-        final validIds = cropController.crops.map((crop) => crop.id).toSet();
-        final orphanCropIds = _tasks
-            .where((task) => !validIds.contains(task.cropId))
-            .map((task) => task.cropId)
-            .toSet();
-        for (final cropId in orphanCropIds) {
-          final related = _tasks
-              .where((task) => task.cropId == cropId)
-              .toList(growable: false);
-          for (final task in related) {
-            await _cancelReminder(task);
-          }
-          _tasks.removeWhere((task) => task.cropId == cropId);
-          await repository!.deleteTasksForCrop(cropId);
+    for (final crop in cropController.crops) {
+      for (final generated in _ruleService.generate(crop)) {
+        final index = _tasks.indexWhere((task) => task.id == generated.id);
+        if (index == -1) {
+          var saved = await repository!.addTask(generated);
+          saved = await _ensureNotificationId(saved);
+          _tasks.add(saved);
+          await _scheduleReminder(saved);
+        } else if (!_tasks[index].isCustomized &&
+            !_tasks[index].isDeleted &&
+            (_tasks[index].dueDate != generated.dueDate ||
+                _tasks[index].type != generated.type)) {
+          final updated = generated.copyWith(
+            isCompleted: _tasks[index].isCompleted,
+            updatedAt: DateTime.now(),
+          );
+          await _cancelReminder(_tasks[index]);
+          var saved = await repository!.updateTask(updated);
+          saved = await _ensureNotificationId(saved);
+          _tasks[index] = saved;
+          await _scheduleReminder(saved);
         }
-        for (final crop in cropController.crops) {
-          for (final generated in _ruleService.generate(crop)) {
-            final index = _tasks.indexWhere((task) => task.id == generated.id);
-            if (index == -1) {
-              var saved = await repository!.addTask(generated);
-              saved = await _ensureNotificationId(saved);
-              _tasks.add(saved);
-              await _scheduleReminder(saved);
-            } else if (!_tasks[index].isCustomized &&
-                !_tasks[index].isDeleted &&
-                (_tasks[index].dueDate != generated.dueDate ||
-                    _tasks[index].type != generated.type)) {
-              final updated = generated.copyWith(
-                isCompleted: _tasks[index].isCompleted,
-                updatedAt: DateTime.now(),
-              );
-              await _cancelReminder(_tasks[index]);
-              var saved = await repository!.updateTask(updated);
-              saved = await _ensureNotificationId(saved);
-              _tasks[index] = saved;
-              await _scheduleReminder(saved);
-            }
-          }
-        }
-      } while (_syncAgain);
-    } finally {
-      _syncing = false;
-      notifyListeners();
+      }
     }
   }
 
@@ -324,18 +349,37 @@ class CropTaskController extends ChangeNotifier {
 
   Future<void> _scheduleReminder(CropTask task) async {
     final notificationId = task.notificationId;
-    if (notificationId == null ||
-        task.reminderTime == TaskReminderTime.none ||
+    if (notificationId == null) return;
+    if (task.reminderTime == TaskReminderTime.none ||
         task.isCompleted ||
         task.isDeleted) {
+      await _cancelReminder(task);
       return;
     }
     final scheduledAt = task.dueDate.subtract(
       _reminderOffset(task.reminderTime),
     );
-    if (!scheduledAt.isAfter(DateTime.now())) return;
+    if (!scheduledAt.isAfter(DateTime.now())) {
+      await _cancelReminder(task);
+      return;
+    }
     final crop = cropController.cropById(task.cropId);
-    if (crop == null || !await notificationService.requestPermission()) return;
+    if (crop == null) {
+      await _cancelReminder(task);
+      return;
+    }
+    final signature = [
+      task.id,
+      task.cropId,
+      task.type.name,
+      task.dueDate.toUtc().toIso8601String(),
+      task.reminderTime.name,
+      crop.kind.name,
+      crop.customName ?? '',
+      languageCodeProvider(),
+    ].join('|');
+    if (_scheduledNotificationSignatures[notificationId] == signature) return;
+    if (!await notificationService.requestPermission()) return;
     final content = buildCropTaskNotificationContent(
       crop: crop,
       task: task,
@@ -348,11 +392,30 @@ class CropTaskController extends ChangeNotifier {
       scheduledAt: scheduledAt,
       payload: 'crop-task:${task.id}',
     );
+    _scheduledNotificationSignatures[notificationId] = signature;
+    _cancelledNotificationIds.remove(notificationId);
   }
 
   Future<void> _cancelReminder(CropTask task) async {
     final id = task.notificationId;
-    if (id != null) await notificationService.cancel(id);
+    if (id == null) return;
+    final wasScheduled = _scheduledNotificationSignatures.remove(id) != null;
+    if (!wasScheduled && !_cancelledNotificationIds.add(id)) return;
+    await notificationService.cancel(id);
+    _cancelledNotificationIds.add(id);
+  }
+
+  Future<T> _serializeOperation<T>(Future<T> Function() operation) {
+    final completer = Completer<T>();
+    final previous = _operationTail;
+    _operationTail = previous.catchError((_) {}).then((_) async {
+      try {
+        completer.complete(await operation());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
   }
 
   static Duration _reminderOffset(TaskReminderTime reminder) =>

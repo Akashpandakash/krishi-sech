@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:krishi_sech/core/config/app_environment.dart';
 import 'package:krishi_sech/core/notifications/notification_service.dart';
 import 'package:krishi_sech/app/app.dart';
 import 'package:krishi_sech/app/router/app_router.dart';
 import 'package:krishi_sech/app/router/app_routes.dart';
 import 'package:krishi_sech/features/ai_assistant/data/repositories/local_ai_response_repository.dart';
 import 'package:krishi_sech/features/ai_assistant/domain/entities/chat_message.dart';
+import 'package:krishi_sech/features/ai_assistant/domain/repositories/ai_chat_gateway.dart';
 import 'package:krishi_sech/features/ai_assistant/presentation/ai_chat_scope.dart';
 import 'package:krishi_sech/features/ai_assistant/presentation/controllers/ai_chat_controller.dart';
 import 'package:krishi_sech/core/localization/locale_controller.dart';
@@ -42,14 +44,41 @@ import 'package:krishi_sech/features/my_crop/domain/services/crop_task_rule_serv
 import 'package:krishi_sech/features/my_crop/presentation/controllers/crop_controller.dart';
 import 'package:krishi_sech/features/my_crop/presentation/controllers/crop_health_record_controller.dart';
 import 'package:krishi_sech/features/my_crop/presentation/controllers/crop_task_controller.dart';
+import 'package:krishi_sech/features/my_crop/presentation/crop_health_record_scope.dart';
 import 'package:krishi_sech/features/my_crop/presentation/crop_scope.dart';
 import 'package:krishi_sech/features/my_crop/presentation/crop_task_scope.dart';
 import 'package:krishi_sech/features/seasonal_advice/domain/entities/seasonal_advice.dart';
 import 'package:krishi_sech/features/seasonal_advice/domain/services/seasonal_advice_service.dart';
 import 'package:krishi_sech/features/seasonal_advice/presentation/controllers/seasonal_advice_controller.dart';
+import 'package:krishi_sech/features/seasonal_advice/presentation/pages/seasonal_advice_details_page.dart';
 import 'package:krishi_sech/features/seasonal_advice/presentation/seasonal_advice_scope.dart';
+import 'package:krishi_sech/features/weather/presentation/pages/weather_details_page.dart';
 import 'package:krishi_sech/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _CompletingAiGateway implements AiChatGateway {
+  _CompletingAiGateway(this.completer);
+
+  final Completer<AiChatReply> completer;
+
+  @override
+  Future<AiChatReply> sendMessage({
+    required String question,
+    required String language,
+    required List<ChatMessage> history,
+  }) => completer.future;
+}
+
+class _FailingAiGateway implements AiChatGateway {
+  const _FailingAiGateway();
+
+  @override
+  Future<AiChatReply> sendMessage({
+    required String question,
+    required String language,
+    required List<ChatMessage> history,
+  }) => throw StateError('test failure');
+}
 
 Future<void> _openFirstOnboarding(WidgetTester tester) async {
   await tester.pumpWidget(
@@ -71,6 +100,7 @@ class _LocalizedRouteApp extends StatelessWidget {
     this.aiChatController,
     this.cropController,
     this.cropTaskController,
+    this.cropHealthRecordController,
   });
 
   final String initialRoute;
@@ -81,6 +111,7 @@ class _LocalizedRouteApp extends StatelessWidget {
   final AiChatController? aiChatController;
   final CropController? cropController;
   final CropTaskController? cropTaskController;
+  final CropHealthRecordController? cropHealthRecordController;
 
   @override
   Widget build(BuildContext context) {
@@ -111,29 +142,34 @@ class _LocalizedRouteApp extends StatelessWidget {
                 controller: resolvedCropController,
                 child: CropTaskScope(
                   controller: resolvedTaskController,
-                  child: LocaleScope(
-                    controller: controller,
-                    child: AnimatedBuilder(
-                      animation: controller,
-                      builder: (context, _) {
-                        return MaterialApp(
-                          locale: controller.locale,
-                          supportedLocales: AppLocalizations.supportedLocales,
-                          localizationsDelegates: const [
-                            AppLocalizations.delegate,
-                            GlobalMaterialLocalizations.delegate,
-                            GlobalWidgetsLocalizations.delegate,
-                            GlobalCupertinoLocalizations.delegate,
-                          ],
-                          initialRoute: initialRoute,
-                          onGenerateInitialRoutes: (route) => [
-                            AppRouter.onGenerateRoute(
-                              RouteSettings(name: route),
-                            ),
-                          ],
-                          onGenerateRoute: AppRouter.onGenerateRoute,
-                        );
-                      },
+                  child: CropHealthRecordScope(
+                    controller:
+                        cropHealthRecordController ??
+                        CropHealthRecordController.inMemory(),
+                    child: LocaleScope(
+                      controller: controller,
+                      child: AnimatedBuilder(
+                        animation: controller,
+                        builder: (context, _) {
+                          return MaterialApp(
+                            locale: controller.locale,
+                            supportedLocales: AppLocalizations.supportedLocales,
+                            localizationsDelegates: const [
+                              AppLocalizations.delegate,
+                              GlobalMaterialLocalizations.delegate,
+                              GlobalWidgetsLocalizations.delegate,
+                              GlobalCupertinoLocalizations.delegate,
+                            ],
+                            initialRoute: initialRoute,
+                            onGenerateInitialRoutes: (route) => [
+                              AppRouter.onGenerateRoute(
+                                RouteSettings(name: route),
+                              ),
+                            ],
+                            onGenerateRoute: AppRouter.onGenerateRoute,
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -465,6 +501,195 @@ void main() {
       expect(controller.attentionCount, 1);
     });
 
+    testWidgets('existing crop is visible in My Crops and Home preview', (
+      tester,
+    ) async {
+      final cropController = CropController.inMemory(
+        crops: [testCrop()],
+        samples: false,
+      );
+
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('crop_card_crop-1')), findsOneWidget);
+      expect(find.textContaining('HQPM-1'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.home,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('home_crop_card_crop-1')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('My Crops maps every crop kind to the shared 3D asset', (
+      tester,
+    ) async {
+      final crops = [
+        for (final kind in CropKind.values)
+          testCrop(id: 'list-asset-${kind.name}', kind: kind),
+      ];
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: CropController.inMemory(crops: crops, samples: false),
+        ),
+      );
+
+      for (final kind in CropKind.values) {
+        final card = find.byKey(ValueKey('crop_card_list-asset-${kind.name}'));
+        await tester.ensureVisible(card);
+        await tester.pump();
+        final image = tester.widget<Image>(
+          find.byKey(ValueKey('my_crop_asset_${kind.name}')),
+        );
+        expect(
+          (image.image as AssetImage).assetName,
+          'assets/images/crops/crop_${kind.name}_3d.png',
+        );
+      }
+    });
+
+    testWidgets('new crop card appears immediately', (tester) async {
+      final cropController = CropController.inMemory(samples: false);
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('my_crops_empty_state')), findsOneWidget);
+
+      expect(await cropController.addCrop(testCrop()), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('crop_card_crop-1')), findsOneWidget);
+      expect(find.byKey(const Key('my_crops_empty_state')), findsNothing);
+    });
+
+    testWidgets('edited crop card refreshes immediately', (tester) async {
+      final cropController = CropController.inMemory(
+        crops: [testCrop()],
+        samples: false,
+      );
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        await cropController.updateCrop(
+          testCrop(
+            variety: 'Visible edited crop',
+            stage: GrowthStage.flowering,
+          ),
+        ),
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Visible edited crop'), findsOneWidget);
+      expect(find.textContaining('Flowering'), findsOneWidget);
+    });
+
+    testWidgets('deleted crop card disappears immediately', (tester) async {
+      final cropController = CropController.inMemory(
+        crops: [testCrop()],
+        samples: false,
+      );
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(await cropController.deleteCrop('crop-1'), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('crop_card_crop-1')), findsNothing);
+      expect(find.byKey(const Key('my_crops_empty_state')), findsOneWidget);
+    });
+
+    testWidgets('zero crops show proper My Crops and Home empty states', (
+      tester,
+    ) async {
+      final cropController = CropController.inMemory(samples: false);
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('my_crops_empty_state')), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.home,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('home_crop_empty_state')), findsOneWidget);
+      expect(find.byKey(const Key('home_add_crop_button')), findsOneWidget);
+    });
+
+    testWidgets('My Crops empty state and Add Crop fit a compact phone', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: CropController.inMemory(samples: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('my_crops_scroll_view')), findsOneWidget);
+      final add = find.byKey(const Key('my_crops_empty_add_button'));
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getBottomRight(add).dy, lessThanOrEqualTo(568));
+
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('crop_name_field')), findsOneWidget);
+    });
+
     testWidgets(
       'Edit Crop refreshes details and crop list with variety and health',
       (tester) async {
@@ -503,7 +728,7 @@ void main() {
 
         expect(find.text('Crop Details'), findsOneWidget);
         expect(find.text('HQPM-7'), findsOneWidget);
-        expect(find.text('Needs Attention'), findsOneWidget);
+        expect(find.text('Needs Attention'), findsWidgets);
         expect(controller.crops.single.variety, 'HQPM-7');
         expect(controller.crops.single.health, CropHealth.needsAttention);
 
@@ -767,6 +992,56 @@ void main() {
       expect(find.text('Land area must be greater than zero.'), findsOneWidget);
     });
 
+    testWidgets('Add Crop selection, date, land and farm controls work', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.addCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: CropController.inMemory(samples: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final kind in CropKind.values) {
+        final imageFinder = find.byKey(ValueKey('crop_asset_${kind.name}'));
+        expect(imageFinder, findsOneWidget);
+        final image = tester.widget<Image>(imageFinder).image as AssetImage;
+        expect(image.assetName, 'assets/images/crops/crop_${kind.name}_3d.png');
+      }
+      expect(tester.takeException(), isNull);
+
+      final wheat = find.byKey(const ValueKey('crop_option_wheat'));
+      await tester.tap(wheat);
+      await tester.pumpAndSettle();
+      final cropField = tester.state<FormFieldState<CropKind>>(
+        find.byKey(const Key('crop_name_field')),
+      );
+      expect(cropField.value, CropKind.wheat);
+
+      final sowingDate = find.byKey(const Key('crop_sowing_date'));
+      await tester.ensureVisible(sowingDate);
+      await tester.tap(sowingDate);
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      final area = find.byKey(const Key('crop_land_area'));
+      await tester.ensureVisible(area);
+      await tester.enterText(area, '1.5');
+      expect(tester.widget<TextFormField>(area).controller?.text, '1.5');
+
+      final farm = find.byKey(const Key('crop_farm_location'));
+      await tester.ensureVisible(farm);
+      await tester.enterText(farm, 'North Field');
+      expect(
+        tester.widget<TextFormField>(farm).controller?.text,
+        'North Field',
+      );
+    });
+
     testWidgets('Add Crop scrolls to final field and save above keyboard', (
       tester,
     ) async {
@@ -789,6 +1064,7 @@ void main() {
       final notes = find.byKey(const Key('crop_notes_field'));
       final save = find.byKey(const Key('save_crop_button'));
       expect(scrollView, findsOneWidget);
+      expect(notes, findsNothing);
       expect(save.hitTestable(), findsNothing);
 
       await tester.drag(scrollView, const Offset(0, -500));
@@ -799,6 +1075,11 @@ void main() {
             .first,
       );
       expect(scrollable.position.pixels, greaterThan(0));
+
+      final moreDetails = find.byKey(const Key('more_details_toggle'));
+      await tester.ensureVisible(moreDetails);
+      await tester.tap(moreDetails);
+      await tester.pumpAndSettle();
 
       await tester.ensureVisible(notes);
       await tester.pumpAndSettle();
@@ -813,6 +1094,59 @@ void main() {
       await tester.ensureVisible(save);
       await tester.pumpAndSettle();
       expect(save.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Add Crop optional details collapse without losing values', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.addCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: CropController.inMemory(samples: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final toggle = find.byKey(const Key('more_details_toggle'));
+      final seedBrand = find.byKey(const Key('crop_seed_brand_field'));
+      final notes = find.byKey(const Key('crop_notes_field'));
+      expect(toggle, findsOneWidget);
+      expect(seedBrand, findsNothing);
+      expect(notes, findsNothing);
+
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(seedBrand, findsOneWidget);
+      expect(notes, findsOneWidget);
+      await tester.ensureVisible(seedBrand);
+      await tester.enterText(seedBrand, 'Trusted Seeds');
+      await tester.ensureVisible(notes);
+      await tester.enterText(notes, 'Keep this note');
+
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(seedBrand, findsNothing);
+      expect(notes, findsNothing);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(seedBrand).controller?.text,
+        'Trusted Seeds',
+      );
+      expect(
+        tester.widget<TextFormField>(notes).controller?.text,
+        'Keep this note',
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -866,12 +1200,408 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(ValueKey('crop_card_${crop.id}')));
+      final cropCard = find.byKey(ValueKey('crop_card_${crop.id}'));
+      await tester.ensureVisible(cropCard);
+      await tester.tap(cropCard);
       await tester.pumpAndSettle();
       expect(find.text('Crop Details'), findsOneWidget);
       expect(find.text('HQPM-1'), findsOneWidget);
-      expect(find.text('Crop Timeline'), findsOneWidget);
+      expect(find.text('Upcoming Tasks'), findsOneWidget);
+      expect(find.byKey(const Key('crop_details_hero')), findsOneWidget);
+      expect(find.byKey(const Key('crop_next_action')), findsOneWidget);
+      expect(find.byKey(const Key('crop_information_card')), findsOneWidget);
     });
+
+    testWidgets('Crop Details maps every crop kind to its existing 3D asset', (
+      tester,
+    ) async {
+      final crops = [
+        for (final kind in CropKind.values)
+          testCrop(id: 'asset-${kind.name}', kind: kind),
+      ];
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: CropController.inMemory(crops: crops, samples: false),
+        ),
+      );
+
+      for (final kind in CropKind.values) {
+        final card = find.byKey(ValueKey('crop_card_asset-${kind.name}'));
+        await tester.ensureVisible(card);
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+
+        final image = tester.widget<Image>(
+          find.byKey(ValueKey('crop_details_asset_${kind.name}')),
+        );
+        expect(
+          (image.image as AssetImage).assetName,
+          'assets/images/crops/crop_${kind.name}_3d.png',
+        );
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets(
+      'Crop Details stays usable on compact phones with missing optional data',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final crop = Crop(
+          id: 'compact-crop',
+          kind: CropKind.wheat,
+          variety: 'HD 2967',
+          sowingDate: DateTime(2026, 7, 1),
+          landArea: 1,
+          landAreaUnit: LandAreaUnit.acre,
+          growthStage: GrowthStage.vegetative,
+          irrigationType: IrrigationType.manual,
+        );
+        await tester.pumpWidget(
+          _LocalizedRouteApp(
+            initialRoute: AppRoutes.myCrop,
+            controller: LocaleController.inMemory(locale: const Locale('en')),
+            cropController: CropController.inMemory(
+              crops: [crop],
+              samples: false,
+            ),
+          ),
+        );
+        final compactCrop = find.byKey(
+          const ValueKey('crop_card_compact-crop'),
+        );
+        await tester.ensureVisible(compactCrop);
+        await tester.pumpAndSettle();
+        await tester.tap(compactCrop);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('crop_details_hero')), findsOneWidget);
+        expect(find.text('Not available'), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        final scroll = find.byKey(const Key('crop_details_scroll_view'));
+        await tester.drag(scroll, const Offset(0, -1200));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byKey(const Key('scan_crop_disease')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('scan_crop_disease')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('Crop Details existing Health and Calendar actions navigate', (
+      tester,
+    ) async {
+      final crop = testCrop();
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: CropController.inMemory(
+            crops: [crop],
+            samples: false,
+          ),
+        ),
+      );
+      final compactCropCard = find.byKey(ValueKey('crop_card_${crop.id}'));
+      await Scrollable.ensureVisible(
+        tester.element(compactCropCard),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(compactCropCard);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('crop_quick_health')));
+      await tester.pumpAndSettle();
+      expect(find.text('Health Records'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('crop_quick_calendar')));
+      await tester.pumpAndSettle();
+      expect(find.text('Crop Calendar'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Crop Details'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('crop_quick_add_task')));
+      await tester.pumpAndSettle();
+      expect(find.text('Add Task'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Crop Details'), findsOneWidget);
+    });
+
+    testWidgets(
+      'Health Records shows crop context, history and preserves edit/delete',
+      (tester) async {
+        final crop = testCrop();
+        final firstDate = DateTime(2026, 8, 20);
+        final secondDate = DateTime(2026, 8, 10);
+        final records = CropHealthRecordController.inMemory(
+          records: [
+            CropHealthRecord(
+              id: 'health-1',
+              cropId: crop.id,
+              type: CropHealthRecordType.disease,
+              title: 'Leaf spot',
+              details: 'Observed on lower leaves',
+              occurredAt: firstDate,
+              createdAt: firstDate,
+              updatedAt: firstDate,
+            ),
+            CropHealthRecord(
+              id: 'health-2',
+              cropId: crop.id,
+              type: CropHealthRecordType.irrigation,
+              title: 'Irrigation check',
+              occurredAt: secondDate,
+              createdAt: secondDate,
+              updatedAt: secondDate,
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          _LocalizedRouteApp(
+            initialRoute: AppRoutes.myCrop,
+            controller: LocaleController.inMemory(locale: const Locale('en')),
+            cropController: CropController.inMemory(
+              crops: [crop],
+              samples: false,
+            ),
+            cropHealthRecordController: records,
+          ),
+        );
+
+        await tester.tap(find.byKey(ValueKey('crop_card_${crop.id}')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('crop_quick_health')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Health Records'), findsOneWidget);
+        expect(
+          find.byKey(const Key('health_records_crop_header')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('health_records_crop_asset_maize')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('health_records_summary')), findsOneWidget);
+        expect(find.byKey(const Key('add_health_record')), findsOneWidget);
+        expect(find.byKey(const Key('empty_add_health_record')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('health_record_health-1')),
+          findsOneWidget,
+        );
+        expect(find.text('Leaf spot'), findsOneWidget);
+        expect(find.text('Observed on lower leaves'), findsOneWidget);
+        expect(find.text('Irrigation check'), findsOneWidget);
+
+        await tester.tap(find.byType(PopupMenuButton<String>).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Edit Record').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Edit Record'), findsWidgets);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(PopupMenuButton<String>).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Delete Record').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await tester.pumpAndSettle();
+        expect(records.recordsForCrop(crop.id), hasLength(1));
+        expect(find.text('Leaf spot'), findsNothing);
+      },
+    );
+
+    testWidgets('empty Health Records is compact and Add opens existing form', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final crop = testCrop();
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.myCrop,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: CropController.inMemory(
+            crops: [crop],
+            samples: false,
+          ),
+          cropHealthRecordController: CropHealthRecordController.inMemory(),
+        ),
+      );
+
+      final compactCropCard = find.byKey(ValueKey('crop_card_${crop.id}'));
+      await Scrollable.ensureVisible(
+        tester.element(compactCropCard),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(compactCropCard);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('crop_quick_health')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('health_records_empty_state')),
+        findsOneWidget,
+      );
+      expect(find.text('No crop health records yet.'), findsOneWidget);
+      expect(find.byKey(const Key('add_health_record')), findsNothing);
+      expect(find.byKey(const Key('empty_add_health_record')), findsOneWidget);
+      expect(find.text('Add Health Record'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Add Health Record is outside this UI-only compact-screen scope.
+      tester.view.physicalSize = const Size(400, 800);
+      await tester.pumpAndSettle();
+      final add = find.byKey(const Key('empty_add_health_record'));
+      await Scrollable.ensureVisible(tester.element(add), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('Add Health Record'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'Add Health Record is compact, validates and preserves form behavior',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final crop = testCrop(kind: CropKind.mustard, variety: 'Pusa Bold');
+        final records = CropHealthRecordController.inMemory();
+        await tester.pumpWidget(
+          _LocalizedRouteApp(
+            initialRoute: AppRoutes.myCrop,
+            controller: LocaleController.inMemory(locale: const Locale('en')),
+            cropController: CropController.inMemory(
+              crops: [crop],
+              samples: false,
+            ),
+            cropHealthRecordController: records,
+          ),
+        );
+
+        final cropCard = find.byKey(ValueKey('crop_card_${crop.id}'));
+        await Scrollable.ensureVisible(
+          tester.element(cropCard),
+          alignment: 0.4,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(cropCard);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('crop_quick_health')));
+        await tester.pumpAndSettle();
+        final add = find.byKey(const Key('empty_add_health_record'));
+        await Scrollable.ensureVisible(tester.element(add));
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Add Health Record'), findsOneWidget);
+        expect(
+          find.byKey(const Key('health_record_crop_context')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('health_record_crop_asset_mustard')),
+          findsOneWidget,
+        );
+        expect(find.text('Pusa Bold'), findsOneWidget);
+        expect(find.byKey(const Key('health_record_type')), findsOneWidget);
+        expect(find.byKey(const Key('health_record_date')), findsOneWidget);
+        expect(
+          find.byKey(const Key('take_health_record_photo')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('choose_health_record_photo')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+
+        final save = find.byKey(const Key('save_health_record'));
+        final formScroll = find
+            .descendant(
+              of: find.byKey(const Key('health_record_form_scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(save, 280, scrollable: formScroll);
+        await tester.pumpAndSettle();
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(find.text('Please enter a record title.'), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const Key('health_record_title')),
+          'Irrigation check',
+        );
+        await tester.enterText(
+          find.byKey(const Key('health_record_details')),
+          'Soil moisture checked',
+        );
+        await Scrollable.ensureVisible(
+          tester.element(find.byKey(const Key('health_record_type'))),
+          alignment: 0.3,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('health_record_type')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Irrigation History').last);
+        await tester.pumpAndSettle();
+
+        await Scrollable.ensureVisible(
+          tester.element(find.byKey(const Key('health_record_date'))),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('health_record_date')));
+        await tester.pumpAndSettle();
+        expect(find.byType(DatePickerDialog), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(save, 280, scrollable: formScroll);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        // The form has now been exercised at 320x568 with its keyboard open.
+        // Return at a standard phone size because the destination timeline has
+        // separate compact-layout coverage.
+        tester.view.physicalSize = const Size(400, 800);
+        await tester.pumpAndSettle();
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+
+        final saved = records.recordsForCrop(crop.id).single;
+        expect(saved.title, 'Irrigation check');
+        expect(saved.details, 'Soil moisture checked');
+        expect(saved.type, CropHealthRecordType.irrigation);
+        expect(find.text('Health Records'), findsOneWidget);
+      },
+    );
   });
 
   group('Crop calendar and task reminders', () {
@@ -942,6 +1672,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('crop_task_calendar')), findsOneWidget);
+      if (find.byKey(const Key('add_crop_task_button')).evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('add_crop_task_button')),
+          350,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+      }
       expect(find.byKey(const Key('add_crop_task_button')), findsOneWidget);
       expect(cropController.savedCrops.single.id, 'calendar-crop');
     });
@@ -1038,9 +1776,67 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('No crop tasks scheduled'), findsOneWidget);
       expect(find.byKey(const Key('crop_task_calendar')), findsOneWidget);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.scrollUntilVisible(
+        find.text('No tasks scheduled for this date.'),
+        350,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       expect(find.text('No tasks scheduled for this date.'), findsOneWidget);
+    });
+
+    testWidgets('calendar remains scrollable on a compact phone', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final cropController = CropController.inMemory(
+        crops: [crop()],
+        samples: false,
+      );
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.cropCalendar,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+          cropTaskController: CropTaskController.inMemory(
+            cropController: cropController,
+            generateTasks: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('crop_calendar_context')), findsOneWidget);
+      expect(
+        find.byKey(const Key('crop_calendar_asset_wheat')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('crop_calendar_task_summary')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('crop_task_calendar')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.scrollUntilVisible(
+        find.text('No tasks scheduled for this date.'),
+        350,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No tasks scheduled for this date.'), findsOneWidget);
+      final emptyMessage = find.byKey(const Key('selected_day_empty_message'));
+      final addTask = find.byKey(const Key('add_crop_task_button'));
+      expect(emptyMessage, findsOneWidget);
+      expect(addTask, findsOneWidget);
+      expect(
+        tester.getTopLeft(addTask).dy,
+        greaterThan(tester.getBottomLeft(emptyMessage).dy),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('calendar loading always resolves to a retryable error', (
@@ -1103,7 +1899,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('add_crop_task_button')));
+      final addTask = find.byKey(const Key('add_crop_task_button'));
+      await tester.scrollUntilVisible(
+        addTask,
+        350,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(addTask);
       await tester.pumpAndSettle();
 
       var saveButton = tester.widget<FilledButton>(
@@ -1120,11 +1923,9 @@ void main() {
       await tester.pumpAndSettle();
       cropField.onChanged!('calendar-crop');
       await tester.pump();
-      final typeField = tester
-          .widget<DropdownButtonFormField<CropTaskReminderType>>(
-            find.byKey(const Key('task_type_field')),
-          );
-      typeField.onChanged!(CropTaskReminderType.irrigation);
+      await tester.tap(
+        find.byKey(const ValueKey('task_type_option_irrigation')),
+      );
       await tester.pump();
 
       expect(find.text('Add Task'), findsOneWidget);
@@ -1141,6 +1942,245 @@ void main() {
           matching: find.text('Irrigation'),
         ),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('Add Task stays keyboard-safe on a compact phone', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final cropController = CropController.inMemory(
+        crops: [crop()],
+        samples: false,
+      );
+      final taskController = CropTaskController.inMemory(
+        cropController: cropController,
+        generateTasks: false,
+      );
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.cropCalendar,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+          cropTaskController: taskController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final addTask = find.byKey(const Key('add_crop_task_button'));
+      await tester.scrollUntilVisible(
+        addTask,
+        350,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(addTask);
+      await tester.pumpAndSettle();
+
+      final cropField = tester.widget<DropdownButtonFormField<String>>(
+        find.byKey(const Key('task_crop_field')),
+      );
+      cropField.onChanged!('calendar-crop');
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('task_type_option_pestInspection')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('task_crop_context')), findsOneWidget);
+      expect(find.byKey(const Key('task_crop_asset_wheat')), findsOneWidget);
+      expect(find.byKey(const Key('task_due_date_field')), findsOneWidget);
+      expect(find.byKey(const Key('task_due_time_field')), findsOneWidget);
+      expect(find.byKey(const Key('task_reminder_time_field')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const Key('task_due_date_field'))),
+        alignment: 0.45,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('task_due_date_field')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const Key('task_due_time_field'))),
+        alignment: 0.45,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('task_due_time_field')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      tester
+          .widget<DropdownButtonFormField<TaskReminderTime>>(
+            find.byKey(const Key('task_reminder_time_field')),
+          )
+          .onChanged!(TaskReminderTime.thirtyMinutesBefore);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('task_notes_field')),
+        'Check lower leaves carefully',
+      );
+      final save = find.byKey(const Key('save_task_button'));
+      await tester.scrollUntilVisible(
+        save,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      tester.view.physicalSize = const Size(400, 800);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(taskController.tasks, hasLength(1));
+      expect(
+        taskController.tasks.single.type,
+        CropTaskReminderType.pestInspection,
+      );
+      expect(taskController.tasks.single.notes, 'Check lower leaves carefully');
+      expect(
+        taskController.tasks.single.reminderTime,
+        TaskReminderTime.thirtyMinutesBefore,
+      );
+    });
+
+    testWidgets('Add Task distinguishes empty date and time prompts', (
+      tester,
+    ) async {
+      final cropController = CropController.inMemory(
+        crops: [crop()],
+        samples: false,
+      );
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.addCropTask,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+          cropTaskController: CropTaskController.inMemory(
+            cropController: cropController,
+            generateTasks: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Select date'), findsOneWidget);
+      expect(find.text('Select time'), findsOneWidget);
+      expect(
+        tester
+            .widget<InkWell>(
+              find.descendant(
+                of: find.byKey(const Key('task_due_time_field')),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap,
+        isNull,
+      );
+    });
+
+    testWidgets('Edit Task preserves and updates existing values', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final cropController = CropController.inMemory(
+        crops: [crop()],
+        samples: false,
+      );
+      final now = DateTime.now();
+      final existing = CropTask(
+        id: 'edit-task',
+        cropId: 'calendar-crop',
+        type: CropTaskReminderType.fertilizer,
+        dueDate: DateTime(now.year, now.month, now.day, 8, 30),
+        notes: 'Original task note',
+        reminderTime: TaskReminderTime.oneHourBefore,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final taskController = CropTaskController.inMemory(
+        cropController: cropController,
+        generateTasks: false,
+        tasks: [existing],
+      );
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.cropCalendar,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+          cropController: cropController,
+          cropTaskController: taskController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final selectedTask = find.byKey(const ValueKey('selected_edit-task'));
+      await tester.scrollUntilVisible(
+        selectedTask,
+        350,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      final edit = find.byKey(const ValueKey('edit_task_edit-task')).first;
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit Task'), findsOneWidget);
+      expect(find.byKey(const Key('task_crop_context')), findsOneWidget);
+      expect(find.text('Original task note'), findsOneWidget);
+      expect(
+        tester
+            .widget<DropdownButtonFormField<String>>(
+              find.byKey(const Key('task_crop_field')),
+            )
+            .initialValue,
+        'calendar-crop',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('task_type_option_fertilizer')),
+          matching: find.byIcon(Icons.check_circle_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<DropdownButtonFormField<TaskReminderTime>>(
+              find.byKey(const Key('task_reminder_time_field')),
+            )
+            .initialValue,
+        TaskReminderTime.oneHourBefore,
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('task_notes_field')),
+        'Updated task note',
+      );
+      final save = find.byKey(const Key('save_task_button'));
+      await tester.scrollUntilVisible(
+        save,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      expect(taskController.tasks, hasLength(1));
+      expect(taskController.tasks.single.notes, 'Updated task note');
+      expect(
+        taskController.tasks.single.reminderTime,
+        TaskReminderTime.oneHourBefore,
       );
     });
 
@@ -1601,6 +2641,128 @@ void main() {
     expect(find.byKey(const Key('ai_assistant_back')), findsOneWidget);
   });
 
+  testWidgets('Home dashboard scrolls without overflow on a compact phone', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      _LocalizedRouteApp(
+        initialRoute: AppRoutes.home,
+        controller: LocaleController.inMemory(locale: const Locale('en')),
+        locationController: LocationController.inMemory(
+          location: const FarmLocation(
+            city: 'Hooghly',
+            district: 'Hooghly',
+            state: 'West Bengal',
+          ),
+        ),
+        weatherController: WeatherController.inMemory(
+          weather: const CurrentWeather(
+            temperatureCelsius: 29,
+            weatherCode: 2,
+            humidityPercent: 68,
+            windSpeedKmh: 9,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('home_scroll_view')), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(
+      find.byKey(const Key('home_sponsored_ads_carousel')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .getTopLeft(find.byKey(const Key('home_sponsored_ads_carousel')))
+          .dy,
+      lessThan(tester.getTopLeft(find.byType(HomeWeatherCard)).dy),
+    );
+    expect(
+      tester.getTopLeft(find.byType(HomeWeatherCard)).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const Key('home_hero_carousel'))).dy,
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const Key('home_hero_carousel'))).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const Key('home_ai_assistant_card'))).dy,
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const Key('home_ai_assistant_card'))).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const Key('home_header_add_crop'))).dy,
+      ),
+    );
+    expect(
+      tester.getBottomRight(find.byType(NavigationBar)).dy,
+      lessThanOrEqualTo(568),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Quick Services'),
+      420,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final servicesGrid = tester.widget<GridView>(
+      find.byKey(const Key('home_quick_services_grid')),
+    );
+    expect(
+      (servicesGrid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+          .crossAxisCount,
+      2,
+    );
+    expect(find.text('Check crop health'), findsOneWidget);
+    expect(find.byKey(const Key('home_market_trend_up')), findsWidgets);
+    expect(find.byKey(const Key('home_market_trend_down')), findsOneWidget);
+    expect(find.byKey(const Key('smart_farming_insight_area')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final localeCase in <(Locale, String)>[
+    (const Locale('bn'), 'ফসলের স্বাস্থ্য দেখুন'),
+    (const Locale('hi'), 'फसल की सेहत जाँचें'),
+  ]) {
+    testWidgets(
+      'Home Quick Services remain readable at 360px in ${localeCase.$1.languageCode}',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(360, 720);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          _LocalizedRouteApp(
+            initialRoute: AppRoutes.home,
+            controller: LocaleController.inMemory(locale: localeCase.$1),
+            locationController: LocationController.inMemory(),
+            weatherController: WeatherController.inMemory(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('home_quick_services_grid')),
+          420,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(localeCase.$2), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'AI chat submits text, blocks empty, uses suggestions and localizes',
     (tester) async {
@@ -1657,6 +2819,10 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey('ai_message_provenance_local')),
+        findsOneWidget,
+      );
 
       aiController.newChat();
       await tester.pumpAndSettle();
@@ -1668,6 +2834,229 @@ void main() {
       await localeController.setLocale(const Locale('bn'));
       await tester.pumpAndSettle();
       expect(find.text('আপনার স্মার্ট কৃষি সহায়ক'), findsOneWidget);
+    },
+  );
+
+  testWidgets('AI landing preserves all prompts, scan sheet and voice notice', (
+    tester,
+  ) async {
+    final aiController = AiChatController(
+      repository: const LocalAiResponseRepository(),
+      locationController: LocationController.inMemory(),
+      weatherController: WeatherController.inMemory(),
+    );
+    await tester.pumpWidget(
+      _LocalizedRouteApp(
+        initialRoute: AppRoutes.aiAssistant,
+        controller: LocaleController.inMemory(locale: const Locale('en')),
+        aiChatController: aiController,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final suggestions = [
+      'Should I irrigate today?',
+      'Why are my crop leaves turning yellow?',
+      'Which fertilizer should I use?',
+      'Will it rain today?',
+      'How can I control pests?',
+    ];
+    for (var index = 0; index < suggestions.length; index++) {
+      expect(find.text(suggestions[index]), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('ai_suggestion_$index')));
+      await tester.pumpAndSettle();
+      expect(aiController.messages, hasLength(2));
+      aiController.newChat();
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.byKey(const Key('scan_crop_disease_entry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('disease_take_photo')), findsOneWidget);
+    expect(find.byKey(const Key('disease_choose_gallery')), findsOneWidget);
+    expect(find.byKey(const Key('disease_cancel')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('disease_cancel')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('ai_voice_button')));
+    await tester.pump();
+    expect(find.text('Voice input is coming next.'), findsOneWidget);
+  });
+
+  testWidgets('AI typing and retry states use existing controller behavior', (
+    tester,
+  ) async {
+    final completer = Completer<AiChatReply>();
+    final typingController = AiChatController(
+      repository: const LocalAiResponseRepository(),
+      gateway: _CompletingAiGateway(completer),
+      locationController: LocationController.inMemory(),
+      weatherController: WeatherController.inMemory(),
+    );
+    await tester.pumpWidget(
+      _LocalizedRouteApp(
+        initialRoute: AppRoutes.aiAssistant,
+        controller: LocaleController.inMemory(locale: const Locale('en')),
+        aiChatController: typingController,
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const Key('ai_question_field')),
+      'How is my crop?',
+    );
+    await tester.tap(find.byKey(const Key('ai_send_button')));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.byKey(const Key('ai_typing_indicator')), findsOneWidget);
+
+    completer.complete(const AiChatReply(text: 'Your crop needs observation.'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai_typing_indicator')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('ai_message_provenance_remote')),
+      findsNothing,
+    );
+
+    final failingController = AiChatController(
+      repository: const LocalAiResponseRepository(),
+      gateway: const _FailingAiGateway(),
+      locationController: LocationController.inMemory(),
+      weatherController: WeatherController.inMemory(),
+    );
+    await tester.pumpWidget(
+      _LocalizedRouteApp(
+        initialRoute: AppRoutes.aiAssistant,
+        controller: LocaleController.inMemory(locale: const Locale('en')),
+        aiChatController: failingController,
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const Key('ai_question_field')),
+      'Will it rain?',
+    );
+    await tester.tap(find.byKey(const Key('ai_send_button')));
+    await tester.pumpAndSettle();
+    expect(failingController.canRetry, isTrue);
+    expect(find.byKey(const Key('ai_retry_button')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('ai_message_provenance_fallback')),
+      findsOneWidget,
+    );
+    expect(find.text('Offline guidance'), findsOneWidget);
+    expect(
+      find.text('Live AI is unavailable right now. You can retry.'),
+      findsOneWidget,
+    );
+  });
+
+  for (final localeCase in <(Locale, String, String)>[
+    (
+      const Locale('bn'),
+      'অফলাইন পরামর্শ',
+      'লাইভ AI এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করতে পারেন।',
+    ),
+    (
+      const Locale('hi'),
+      'ऑफ़लाइन सलाह',
+      'लाइव AI अभी उपलब्ध नहीं है। आप फिर कोशिश कर सकते हैं।',
+    ),
+  ]) {
+    testWidgets(
+      'AI fallback provenance remains readable at 320x568 in ${localeCase.$1.languageCode}',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final controller = AiChatController(
+          repository: const LocalAiResponseRepository(),
+          gateway: const _FailingAiGateway(),
+          locationController: LocationController.inMemory(),
+          weatherController: WeatherController.inMemory(),
+        );
+        await tester.pumpWidget(
+          _LocalizedRouteApp(
+            initialRoute: AppRoutes.aiAssistant,
+            controller: LocaleController.inMemory(locale: localeCase.$1),
+            aiChatController: controller,
+          ),
+        );
+        await tester.enterText(
+          find.byKey(const Key('ai_question_field')),
+          'Crop question',
+        );
+        await tester.tap(find.byKey(const Key('ai_send_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text(localeCase.$2), findsOneWidget);
+        expect(find.text(localeCase.$3), findsOneWidget);
+        expect(find.byKey(const Key('ai_retry_button')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'AI chat remains keyboard-safe with long localized text at 320x568',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final completer = Completer<AiChatReply>();
+      final localeController = LocaleController.inMemory(
+        locale: const Locale('bn'),
+      );
+      final aiController = AiChatController(
+        repository: const LocalAiResponseRepository(),
+        gateway: _CompletingAiGateway(completer),
+        locationController: LocationController.inMemory(),
+        weatherController: WeatherController.inMemory(),
+      );
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.aiAssistant,
+          controller: localeController,
+          aiChatController: aiController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('ai_welcome_state')), findsOneWidget);
+      expect(find.byKey(const Key('scan_crop_disease_entry')), findsOneWidget);
+      for (var index = 0; index < 5; index++) {
+        expect(find.byKey(ValueKey('ai_suggestion_$index')), findsOneWidget);
+      }
+
+      await tester.tap(find.byKey(const Key('ai_question_field')));
+      await tester.showKeyboard(find.byKey(const Key('ai_question_field')));
+      await tester.enterText(
+        find.byKey(const Key('ai_question_field')),
+        'আমার ফসলের যত্ন কীভাবে নেব?',
+      );
+      await tester.tap(find.byKey(const Key('ai_send_button')));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+
+      completer.complete(
+        const AiChatReply(
+          text:
+              'ফসলের বর্তমান বৃদ্ধি পর্যায়, মাটির আর্দ্রতা এবং পাতার অবস্থা '
+              'পর্যবেক্ষণ করুন। সেচ দেওয়ার আগে মাটির আর্দ্রতা পরীক্ষা করুন এবং '
+              'কোনো রোগের লক্ষণ দেখা দিলে স্থানীয় কৃষি বিশেষজ্ঞের পরামর্শ নিন।',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('ai_welcome_state')), findsNothing);
+      expect(find.byKey(const Key('scan_crop_disease_entry')), findsNothing);
+      for (var index = 0; index < 5; index++) {
+        expect(find.byKey(ValueKey('ai_suggestion_$index')), findsNothing);
+      }
+
+      await localeController.setLocale(const Locale('hi'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('ai_question_field')), findsOneWidget);
     },
   );
 
@@ -1743,10 +3132,89 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('seasonal_advice_card')));
+    final seasonalCta = find.byKey(const Key('view_seasonal_recommendation'));
+    await tester.ensureVisible(seasonalCta);
     await tester.pumpAndSettle();
+    await tester.tap(seasonalCta);
+    await tester.pumpAndSettle();
+    expect(find.byType(SeasonalAdviceDetailsPage), findsOneWidget);
     expect(find.text('Seasonal Advice'), findsOneWidget);
     expect(find.text('Today’s recommendation'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Seasonal Advice Explore Now opens without location or weather and Back returns',
+    (tester) async {
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.home,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final seasonalCta = find.byKey(const Key('view_seasonal_recommendation'));
+      await tester.ensureVisible(seasonalCta);
+      await tester.pumpAndSettle();
+      await tester.tap(seasonalCta);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SeasonalAdviceDetailsPage), findsOneWidget);
+      expect(
+        find.byKey(const Key('seasonal_advice_unavailable')),
+        findsOneWidget,
+      );
+      expect(find.byType(SeasonalAdviceDetailsPage), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(
+        find.byKey(const Key('view_seasonal_recommendation')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('Weather and My Crops Hero CTAs keep their destinations', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _LocalizedRouteApp(
+        initialRoute: AppRoutes.home,
+        controller: LocaleController.inMemory(locale: const Locale('en')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final heroCarousel = find.byKey(const Key('home_hero_carousel'));
+    await tester.ensureVisible(heroCarousel);
+    await tester.pumpAndSettle();
+    await tester.fling(heroCarousel, const Offset(-320, 0), 1200);
+    await tester.pumpAndSettle();
+    final weatherCta = find.byKey(const Key('home_hero_cta_weather_ready'));
+    await tester.ensureVisible(weatherCta);
+    await tester.pumpAndSettle();
+    await tester.tap(weatherCta);
+    await tester.pumpAndSettle();
+    expect(find.byType(WeatherDetailsPage), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(heroCarousel);
+    await tester.pumpAndSettle();
+    await tester.fling(heroCarousel, const Offset(-320, 0), 1200);
+    await tester.pumpAndSettle();
+    final cropCta = find.byKey(const Key('home_hero_cta_crop_planning'));
+    await tester.ensureVisible(cropCta);
+    await tester.pumpAndSettle();
+    await tester.tap(cropCta);
+    await tester.pumpAndSettle();
+
+    final navigationBars = tester.widgetList<NavigationBar>(
+      find.byType(NavigationBar),
+    );
+    expect(navigationBars.last.selectedIndex, 1);
   });
 
   testWidgets('all Weather Card tap targets open Weather Details', (
@@ -1904,16 +3372,49 @@ void main() {
   testWidgets('splash opens onboarding and Skip opens login', (tester) async {
     await _openFirstOnboarding(tester);
 
-    expect(find.text('Smart Farming'), findsOneWidget);
-    expect(find.text('Starts Here'), findsOneWidget);
-    expect(find.text('KRISHI SECH'), findsNothing);
+    expect(find.text('Plan Better.\nGrow Better.'), findsOneWidget);
+    expect(find.text('KRISHI SECH'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('onboarding_skip')));
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome to Krishi Sech'), findsOneWidget);
-    expect(find.text('Smart Farming'), findsNothing);
+    expect(find.text('Plan Better.\nGrow Better.'), findsNothing);
   });
+
+  testWidgets(
+    'development flag forces the complete onboarding flow before login',
+    (tester) async {
+      await tester.pumpWidget(
+        KrishiSechApp(
+          localeController: LocaleController.inMemory(
+            locale: const Locale('en'),
+            hasSavedLocale: true,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Plan Better.\nGrow Better.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('onboarding_next')));
+      await tester.pumpAndSettle();
+
+      final secondNext = find.byKey(const Key('onboarding_second_next'));
+      await tester.ensureVisible(secondNext);
+      await tester.tap(secondNext);
+      await tester.pumpAndSettle();
+
+      final getStarted = find.byKey(const Key('onboarding_third_get_started'));
+      await tester.ensureVisible(getStarted);
+      await tester.tap(getStarted);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome to Krishi Sech'), findsOneWidget);
+      expect(find.text('Choose Your Preferred Language'), findsNothing);
+    },
+    skip: !AppEnvironment.forceOnboardingForDebug,
+  );
 
   testWidgets('complete onboarding and app navigation flow works', (
     tester,
@@ -2029,8 +3530,61 @@ void main() {
     await tester.ensureVisible(backButton);
     await tester.tap(backButton);
     await tester.pumpAndSettle();
-    expect(find.text('Smart Farming'), findsOneWidget);
+    expect(find.text('Plan Better.\nGrow Better.'), findsOneWidget);
   });
+
+  testWidgets('onboarding screen 2 fits a compact Android phone', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      _LocalizedRouteApp(
+        initialRoute: AppRoutes.onboardingSecond,
+        controller: LocaleController.inMemory(locale: const Locale('en')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('onboarding_second_back')), findsOneWidget);
+    expect(find.byKey(const Key('onboarding_second_next')), findsOneWidget);
+    expect(
+      tester.getBottomRight(find.byKey(const Key('onboarding_second_next'))).dy,
+      lessThanOrEqualTo(568),
+    );
+
+    await tester.ensureVisible(find.text('24×7 AI Assistant'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'onboarding screen 3 keeps its footer visible on a compact phone',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        _LocalizedRouteApp(
+          initialRoute: AppRoutes.onboardingThird,
+          controller: LocaleController.inMemory(locale: const Locale('en')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final getStarted = find.byKey(const Key('onboarding_third_get_started'));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('onboarding_third_back')), findsOneWidget);
+      expect(getStarted, findsOneWidget);
+      expect(tester.getBottomRight(getStarted).dy, lessThanOrEqualTo(568));
+    },
+  );
 
   testWidgets('onboarding screen 2 Skip opens login', (tester) async {
     await tester.pumpWidget(
@@ -2044,7 +3598,7 @@ void main() {
     expect(find.text('Welcome to Krishi Sech'), findsOneWidget);
   });
 
-  testWidgets('language selection defaults to Bangla and Skip opens login', (
+  testWidgets('language selection defaults to English and Skip opens login', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -2054,12 +3608,7 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const Key('language_bn')), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsOneWidget);
-
-    await tester.ensureVisible(find.byKey(const Key('language_en')));
-    await tester.tap(find.byKey(const Key('language_en')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('language_en')), findsOneWidget);
     expect(find.byIcon(Icons.check), findsOneWidget);
 
     final languageSkip = find.byKey(const Key('language_skip'));
@@ -2123,7 +3672,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
 
     final initial = await LocaleController.load();
-    expect(initial.locale.languageCode, 'bn');
+    expect(initial.locale.languageCode, 'en');
     expect(initial.hasSavedLocale, isFalse);
 
     await initial.setLocale(const Locale('en'));

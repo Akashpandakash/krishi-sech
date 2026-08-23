@@ -255,7 +255,7 @@ class AppLocalizationsTa extends AppLocalizations {
       'Authentication could not be completed. Please retry.';
 
   @override
-  String get mobileNumber => 'Mobile number';
+  String get mobileNumber => 'Mobile Number';
 
   @override
   String get enterMobileNumber => 'Enter mobile number';
@@ -960,6 +960,26 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String mandiCachedAt(String time) {
+    return 'Cached price • Updated $time';
+  }
+
+  @override
+  String mandiReferenceRecordedAt(String time) {
+    return 'Reference price • Recorded $time';
+  }
+
+  @override
+  String get mandiFreshnessUnavailable => 'Price freshness is unavailable';
+
+  @override
+  String get mandiReferenceNotice =>
+      'Reference prices stored with this app. Current mandi prices are not verified.';
+
+  @override
+  String get mandiTrendNotVerified => 'Current price trend is not verified';
+
+  @override
   String get trendUp => 'Price trend up';
 
   @override
@@ -1024,6 +1044,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get marketDescription => 'Description';
 
   @override
+  String get marketAboutProduct => 'About this product';
+
+  @override
   String get marketAvailability => 'Availability';
 
   @override
@@ -1036,6 +1059,22 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get marketOutOfStock => 'Currently out of stock';
+
+  @override
+  String get marketReferenceCatalogNotice =>
+      'Reference catalog only. Inventory and purchasing are not confirmed live.';
+
+  @override
+  String marketReferenceQuantity(int quantity) {
+    return 'Catalog quantity: $quantity (not live inventory)';
+  }
+
+  @override
+  String get marketReferenceUnavailable =>
+      'Catalog lists this item as unavailable';
+
+  @override
+  String get marketReviewPurchase => 'Review purchase';
 
   @override
   String get marketBag => 'bag';
@@ -1061,6 +1100,108 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get marketCheckoutComingSoon =>
       'Checkout and payment are not available yet.';
+
+  @override
+  String get marketPurchasingComingSoon => 'Purchasing coming soon';
+
+  @override
+  String get marketPurchaseQuantity => 'Quantity';
+
+  @override
+  String marketQuantityValue(int quantity) {
+    return 'Quantity: $quantity';
+  }
+
+  @override
+  String get marketPurchaseTotal => 'Total';
+
+  @override
+  String marketPurchaseTotalValue(String total) {
+    return 'Total $total';
+  }
+
+  @override
+  String get marketBuyNow => 'Buy Now';
+
+  @override
+  String get marketCheckout => 'Checkout';
+
+  @override
+  String get marketDeliveryDetails => 'Delivery Details';
+
+  @override
+  String get marketDeliveryAddress => 'Delivery Address';
+
+  @override
+  String get marketVillageLocality => 'Village / Locality';
+
+  @override
+  String get marketPinCode => 'PIN Code';
+
+  @override
+  String get marketFulfillmentMethod => 'Fulfillment Method';
+
+  @override
+  String get marketDelivery => 'Delivery';
+
+  @override
+  String get marketPickup => 'Pickup';
+
+  @override
+  String get marketFulfillmentNotice =>
+      'Fulfillment will be confirmed when logistics integration is available.';
+
+  @override
+  String get marketOrderSummary => 'Order Summary';
+
+  @override
+  String get marketItemSubtotal => 'Item subtotal';
+
+  @override
+  String get marketNotCalculated => 'Not calculated';
+
+  @override
+  String get marketReviewOrder => 'Review Order';
+
+  @override
+  String get marketProductAndSeller => 'Product and Seller';
+
+  @override
+  String get marketPricePerUnit => 'Price per unit';
+
+  @override
+  String get marketChangeQuantity => 'Change Quantity';
+
+  @override
+  String get marketEditDeliveryDetails => 'Edit';
+
+  @override
+  String get marketContinueToPayment => 'Continue to Payment';
+
+  @override
+  String get marketPayment => 'Payment';
+
+  @override
+  String get marketPaymentMethod => 'Payment Method';
+
+  @override
+  String get marketUpi => 'UPI';
+
+  @override
+  String get marketCard => 'Card';
+
+  @override
+  String get marketCashOnDelivery => 'Cash on Delivery';
+
+  @override
+  String get marketComingSoon => 'Coming soon';
+
+  @override
+  String get marketPaymentUnavailable =>
+      'Payment integration is not available yet. No payment or order will be created.';
+
+  @override
+  String get marketPaymentSetupRequired => 'Payment Setup Required';
 
   @override
   String get premiumWheatSeedsDescription =>
@@ -1159,7 +1300,7 @@ class AppLocalizationsTa extends AppLocalizations {
       'The screenshot could not be selected.';
 
   @override
-  String get submitReport => 'Submit report';
+  String get submitReport => 'Save report on this device';
 
   @override
   String get reportSubmittedSuccessfully =>
@@ -1173,7 +1314,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get supportReportsLoadError => 'Saved reports could not be loaded.';
 
   @override
-  String get noSupportReports => 'No demo reports submitted yet.';
+  String get noSupportReports => 'No reports saved on this device yet.';
 
   @override
   String supportReportsSaved(int count) {
@@ -1193,6 +1334,25 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get termsConditionsSummary =>
       'This development build provides farming information and demo services. Verify critical farming decisions with a qualified local expert.';
+
+  @override
+  String get supportContactNotConfigured =>
+      'Official support contact details have not been configured.';
+
+  @override
+  String get supportReportLocalOnlyNotice =>
+      'Reports are saved only on this device. No support request is sent.';
+
+  @override
+  String get releaseContentRequired => 'Release content required';
+
+  @override
+  String get privacyPolicyContentRequired =>
+      'An approved production Privacy Policy has not been provided in this app.';
+
+  @override
+  String get termsContentRequired =>
+      'Approved production Terms and Conditions have not been provided in this app.';
 
   @override
   String get appVersion => 'App version';
@@ -1851,6 +2011,45 @@ class AppLocalizationsTa extends AppLocalizations {
   String get smartNeedsAttention => 'Check now';
 
   @override
+  String get smartRecommendationDetails => 'Recommendation Details';
+
+  @override
+  String get smartCurrentRecommendation => 'Current recommendation';
+
+  @override
+  String get smartRecommendationQuantity => 'Quantity';
+
+  @override
+  String get smartRecommendationTiming => 'Recommended timing';
+
+  @override
+  String get smartRecommendationConfidence => 'Recommendation confidence';
+
+  @override
+  String get smartCropContext => 'Crop context';
+
+  @override
+  String get smartWeatherContext => 'Weather context';
+
+  @override
+  String get smartTemperature => 'Temperature';
+
+  @override
+  String get smartSavedRecommendationSource =>
+      'Saved recommendation — available offline';
+
+  @override
+  String get smartCurrentRecommendationSource => 'Current recommendation data';
+
+  @override
+  String get smartDiseaseRiskNotDiagnosis =>
+      'This is a risk indicator, not a confirmed disease diagnosis. Check the crop carefully before taking treatment action.';
+
+  @override
+  String get smartRecommendationUnavailableMessage =>
+      'No recommendation data is available right now. Return to Home and retry when your connection is available.';
+
+  @override
   String get save => 'Save';
 
   @override
@@ -1875,7 +2074,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get irrigationSource => 'Irrigation source';
 
   @override
-  String get mainCrops => 'Main crops (comma separated)';
+  String get mainCrops => 'Main Crops';
+
+  @override
+  String get selectCrops => 'Select crops';
+
+  @override
+  String get selectSoilType => 'Select soil type';
 
   @override
   String get coarseLocationOptional => 'Coarse location (optional)';
@@ -1892,4 +2097,503 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get farmer => 'Farmer';
+
+  @override
+  String get marketSell => 'Sell';
+
+  @override
+  String get sellYourProduce => 'Sell Your Produce';
+
+  @override
+  String get sellReachBuyers =>
+      'Reach verified buyers and wholesalers directly.';
+
+  @override
+  String get sellAProduct => 'Sell a Product';
+
+  @override
+  String get sellMyListings => 'My Listings';
+
+  @override
+  String get sellPending => 'Pending';
+
+  @override
+  String get sellLive => 'Live';
+
+  @override
+  String get sellSold => 'Sold';
+
+  @override
+  String get sellNoListings => 'No products listed yet.';
+
+  @override
+  String get sellEmptyHelp => 'List your farm produce and connect with buyers.';
+
+  @override
+  String get sellListingsUnavailable => 'Listings are temporarily unavailable.';
+
+  @override
+  String get sellProduct => 'Sell Product';
+
+  @override
+  String get sellSelectCrop => 'Select Crop';
+
+  @override
+  String get sellProductPhotos => 'Product Photos';
+
+  @override
+  String get sellPhotoUnavailable =>
+      'The photo could not be selected. Please try again.';
+
+  @override
+  String get sellAvailableQuantity => 'Available Quantity';
+
+  @override
+  String get sellSellingDetails => 'Selling Details';
+
+  @override
+  String get sellPerUnit => 'Per unit';
+
+  @override
+  String get sellPhotoAdded => 'Photo added';
+
+  @override
+  String get sellReplacePhoto => 'Replace';
+
+  @override
+  String get sellRemovePhoto => 'Remove photo';
+
+  @override
+  String get sellQuantity => 'Quantity';
+
+  @override
+  String get sellUnit => 'Unit';
+
+  @override
+  String get sellAskingPrice => 'Your Asking Price';
+
+  @override
+  String get sellPrice => 'Price';
+
+  @override
+  String get sellQualityOptional => 'Quality / Grade (Optional)';
+
+  @override
+  String get sellQualityHint => 'For example: Premium, freshly harvested';
+
+  @override
+  String get sellAvailability => 'Availability';
+
+  @override
+  String get sellAvailableNow => 'Available Now';
+
+  @override
+  String get sellAvailableFrom => 'Available From';
+
+  @override
+  String sellAvailableFromDate(String date) {
+    return 'Available from $date';
+  }
+
+  @override
+  String get sellCollectionLocation => 'Collection Location';
+
+  @override
+  String get sellLocationHint => 'Village, farm or collection point';
+
+  @override
+  String get sellNotesOptional => 'Product Details / Notes (Optional)';
+
+  @override
+  String get sellNotesHint => 'Freshness, packaging or harvest details';
+
+  @override
+  String get sellSubmitForReview => 'Submit for Review';
+
+  @override
+  String get sellUnderReview => 'Under Review';
+
+  @override
+  String get sellCropRequired => 'Please select a crop.';
+
+  @override
+  String get sellDateRequired => 'Please select an availability date.';
+
+  @override
+  String get sellPositiveNumber => 'Enter a value greater than zero.';
+
+  @override
+  String get sellSubmitError => 'The listing could not be saved. Please retry.';
+
+  @override
+  String get sellUnitKg => 'kg';
+
+  @override
+  String get sellUnitQuintal => 'quintal';
+
+  @override
+  String get sellUnitTon => 'ton';
+
+  @override
+  String get sellListingDetails => 'Listing Details';
+
+  @override
+  String get sellListingNotFound => 'Listing not found.';
+
+  @override
+  String get editListing => 'Edit Listing';
+
+  @override
+  String get deleteListing => 'Delete Listing';
+
+  @override
+  String get sellDeleteConfirmation => 'Delete this local listing?';
+
+  @override
+  String get farmerProduce => 'Farmer Produce';
+
+  @override
+  String get agriSupplies => 'Agri Supplies';
+
+  @override
+  String get farmerProduceHeroTitle => 'Fresh From Farmers';
+
+  @override
+  String get farmerProduceHeroSubtitle =>
+      'Discover farm produce available directly from growers.';
+
+  @override
+  String get searchFarmerProduce => 'Search crops or produce';
+
+  @override
+  String get farmerProduceLoadError => 'Farmer produce could not be loaded.';
+
+  @override
+  String get noFarmerProduce => 'No farmer produce available yet.';
+
+  @override
+  String get approvedListingsAppearHere =>
+      'Approved farmer listings will appear here.';
+
+  @override
+  String get noFarmerProduceMatches =>
+      'No farmer produce matches these filters.';
+
+  @override
+  String produceQuantityAvailable(String quantity, String unit) {
+    return '$quantity $unit available';
+  }
+
+  @override
+  String get farmerProduceDetails => 'Produce Details';
+
+  @override
+  String get purchaseComingSoon =>
+      'Contact and purchase options are coming soon. No order has been placed.';
+
+  @override
+  String get farmerProduceCropFilter => 'Crop';
+
+  @override
+  String get farmerProduceLocationFilter => 'Location';
+
+  @override
+  String get farmerProduceAvailabilityFilter => 'Availability';
+
+  @override
+  String get wholesaleProduce => 'Wholesale Produce';
+
+  @override
+  String get produceListingUnavailable =>
+      'This produce listing is not available for purchase requests.';
+
+  @override
+  String get requestQuantity => 'Required Quantity';
+
+  @override
+  String get estimatedValue => 'Estimated Value';
+
+  @override
+  String get estimatedValueNote =>
+      'Estimate only. Final price and terms are agreed directly with the farmer.';
+
+  @override
+  String get decreaseQuantity => 'Decrease quantity';
+
+  @override
+  String get increaseQuantity => 'Increase quantity';
+
+  @override
+  String get sendPurchaseRequest => 'Send Purchase Request';
+
+  @override
+  String get purchaseRequest => 'Purchase Request';
+
+  @override
+  String get purchaseRequestSubtitle =>
+      'Share your wholesale requirement with the farmer.';
+
+  @override
+  String get buyerDetails => 'Buyer Details';
+
+  @override
+  String get buyerBusinessName => 'Buyer / Business Name';
+
+  @override
+  String get contactPerson => 'Contact Person';
+
+  @override
+  String get businessFirmOptional => 'Business / Firm (Optional)';
+
+  @override
+  String get fulfillmentPreference => 'Fulfillment Preference';
+
+  @override
+  String get pickupFromFarmer => 'Pickup from Farmer';
+
+  @override
+  String get requestDelivery => 'Request Delivery';
+
+  @override
+  String get deliverySetupWarning =>
+      'Delivery setup is not available yet. This preference will only be included in the request preview.';
+
+  @override
+  String get buyerLocation => 'Buyer Location';
+
+  @override
+  String get locality => 'Locality';
+
+  @override
+  String get pinCode => 'PIN Code';
+
+  @override
+  String get messageOptional => 'Message to Farmer (Optional)';
+
+  @override
+  String get messageToFarmerHint =>
+      'Add quality, timing, or collection requirements';
+
+  @override
+  String get reviewRequest => 'Review Request';
+
+  @override
+  String get reviewPurchaseRequest => 'Review Purchase Request';
+
+  @override
+  String get produceSummary => 'Produce Summary';
+
+  @override
+  String get quantityAndEstimate => 'Quantity & Estimate';
+
+  @override
+  String get editQuantity => 'Edit Quantity';
+
+  @override
+  String get editBuyerDetails => 'Edit Buyer Details';
+
+  @override
+  String get editFulfillment => 'Edit Fulfillment';
+
+  @override
+  String get buyerInformation => 'Buyer Information';
+
+  @override
+  String get requestNote => 'Request Note';
+
+  @override
+  String get preparePurchaseRequest => 'Prepare Purchase Request';
+
+  @override
+  String get purchaseRequestReady => 'Purchase Request Ready';
+
+  @override
+  String get purchaseRequestReadyMessage =>
+      'Your wholesale request details are ready to send.';
+
+  @override
+  String get farmerResponsePending =>
+      'No request has been sent yet. Farmer acceptance, stock confirmation, price negotiation, delivery, and payment are not confirmed.';
+
+  @override
+  String get submissionSetupRequired => 'Submission Setup Required';
+
+  @override
+  String get validMobileRequired => 'Enter a valid 10-digit mobile number.';
+
+  @override
+  String get validPinRequired => 'Enter a valid 6-digit PIN code.';
+
+  @override
+  String get quantityMustBePositive => 'Quantity must be greater than zero.';
+
+  @override
+  String quantityExceedsAvailable(String quantity, String unit) {
+    return 'Quantity cannot exceed $quantity $unit.';
+  }
+
+  @override
+  String get notAnOrderNotice =>
+      'This is a purchase-request preview, not an order or payment.';
+
+  @override
+  String get expertSupport => 'Expert Support';
+
+  @override
+  String get expertSupportSubtitle =>
+      'Get guidance for crop health problems that need expert attention.';
+
+  @override
+  String get cropHealthSupport => 'Crop Health Support';
+
+  @override
+  String get detectedIssue => 'Detected issue';
+
+  @override
+  String get riskLevel => 'Risk level';
+
+  @override
+  String get expertSupportNoContext =>
+      'Crop scan details are not available. You can still describe the problem for review.';
+
+  @override
+  String get howWouldYouLikeHelp => 'How would you like to get help?';
+
+  @override
+  String get askAnExpert => 'Ask an Expert';
+
+  @override
+  String get askAnExpertDescription =>
+      'Share your crop issue with an agriculture expert.';
+
+  @override
+  String get scheduleConsultation => 'Schedule Consultation';
+
+  @override
+  String get scheduleConsultationDescription =>
+      'Choose a convenient time for expert guidance.';
+
+  @override
+  String get callSupport => 'Call Support';
+
+  @override
+  String get callSupportDescription =>
+      'Speak with agriculture support when calling is available.';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String get prepareSupportRequest => 'Prepare Support Request';
+
+  @override
+  String get problemDescription => 'Problem Description';
+
+  @override
+  String get problemDescriptionHint =>
+      'Describe what you are seeing in your crop...';
+
+  @override
+  String get problemDescriptionRequired => 'Please describe the crop problem.';
+
+  @override
+  String get preferredLanguage => 'Preferred Language';
+
+  @override
+  String get addPhotoOptional => 'Add Photo (Optional)';
+
+  @override
+  String get changePhoto => 'Choose Another Photo';
+
+  @override
+  String get photoCouldNotBeAdded =>
+      'The photo could not be added. Please try again.';
+
+  @override
+  String get reviewSupportRequest => 'Review Support Request';
+
+  @override
+  String get requestDetails => 'Request Details';
+
+  @override
+  String get attachedPhoto => 'Attached Photo';
+
+  @override
+  String get expertServiceNotConnected =>
+      'Expert support service is not connected yet. No request will be submitted.';
+
+  @override
+  String get supportSetupRequired => 'Support Setup Required';
+
+  @override
+  String get previewExpertSupport => 'Preview Expert Support';
+
+  @override
+  String get editProfile => 'Edit Profile';
+
+  @override
+  String get profileCompletion => 'Profile Completion';
+
+  @override
+  String profileCompletePercent(int percent) {
+    return '$percent% complete';
+  }
+
+  @override
+  String get myFarm => 'My Farm';
+
+  @override
+  String get farmProfileNotAdded => 'Farm profile not added';
+
+  @override
+  String get farmProfileNotAddedDescription =>
+      'Add your farm details to keep your farming information together.';
+
+  @override
+  String activeCropsCount(int count) {
+    return '$count active crops';
+  }
+
+  @override
+  String get myActivity => 'My Activity';
+
+  @override
+  String get marketActivity => 'Market Activity';
+
+  @override
+  String get quickActions => 'Quick Actions';
+
+  @override
+  String get accountPreferences => 'Account & Preferences';
+
+  @override
+  String get myListings => 'My Listings';
+
+  @override
+  String get pendingReview => 'Pending Review';
+
+  @override
+  String get liveListings => 'Live Listings';
+
+  @override
+  String get sold => 'Sold';
+
+  @override
+  String get farmLocation => 'Farm Location';
+
+  @override
+  String get addLabel => 'Add';
+
+  @override
+  String get editLabel => 'Edit';
+
+  @override
+  String get aiOfflineGuidanceLabel => 'Offline guidance';
+
+  @override
+  String get aiUnknownSourceLabel => 'Guidance source unavailable';
+
+  @override
+  String get aiServiceUnavailable =>
+      'Live AI is unavailable right now. You can retry.';
 }
