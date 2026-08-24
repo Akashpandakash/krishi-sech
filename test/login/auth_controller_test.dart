@@ -6,15 +6,23 @@ import 'package:krishi_sech/features/login/domain/repositories/auth_repository.d
 import 'package:krishi_sech/features/login/presentation/controllers/auth_controller.dart';
 
 class _AuthRepositoryStub implements AuthRepository {
-  _AuthRepositoryStub(this.sendOtpResult);
+  _AuthRepositoryStub(
+    this.sendOtpResult, {
+    this.demoSessionResult,
+    this.accessToken,
+  });
 
   final Future<OtpDispatch> Function() sendOtpResult;
+  final Future<AuthSession> Function()? demoSessionResult;
+  final String? accessToken;
+  int demoSessionCalls = 0;
 
   @override
   Future<OtpDispatch> sendOtp(String phone) => sendOtpResult();
 
   @override
-  Future<String?> getAccessToken({bool forceRefresh = false}) async => null;
+  Future<String?> getAccessToken({bool forceRefresh = false}) async =>
+      accessToken;
 
   @override
   Future<void> logout() async {}
@@ -27,12 +35,23 @@ class _AuthRepositoryStub implements AuthRepository {
       throw UnimplementedError();
 
   @override
-  Future<AuthSession> signInWithGoogle() =>
-      throw UnimplementedError('Google sign-in is not exercised here');
-
-  @override
-  Future<AuthSession> createDemoSession() => throw UnimplementedError();
+  Future<AuthSession> createDemoSession() {
+    demoSessionCalls++;
+    return demoSessionResult?.call() ?? Future.error(UnimplementedError());
+  }
 }
+
+const _demoSession = AuthSession(
+  user: AuthUser(
+    id: 'demo-farmer',
+    phone: '+919999999999',
+    name: 'Demo Farmer',
+    preferredLanguage: 'en',
+    isActive: true,
+  ),
+  accessToken: 'session-access-token',
+  refreshToken: 'session-refresh-token',
+);
 
 void main() {
   test('sendOtp clears loading after success', () async {
@@ -63,5 +82,53 @@ void main() {
     expect(await request, isNull);
     expect(controller.isLoading, isFalse);
     expect(controller.failure?.type, AuthFailureType.server);
+  });
+
+  test(
+    'online development demo session keeps backend access token active',
+    () async {
+      final primary = _AuthRepositoryStub(
+        () async => const OtpDispatch(),
+        demoSessionResult: () async => _demoSession,
+        accessToken: 'backend-demo-jwt',
+      );
+      final fallback = _AuthRepositoryStub(
+        () async => const OtpDispatch(),
+        demoSessionResult: () async => _demoSession,
+        accessToken: 'local-demo-token',
+      );
+      final controller = AuthController(
+        primary,
+        developmentDemoRepository: fallback,
+      );
+
+      expect(await controller.createDevelopmentDemoSession(), isTrue);
+      expect(await controller.getAccessToken(), 'backend-demo-jwt');
+      expect(primary.demoSessionCalls, 1);
+      expect(fallback.demoSessionCalls, 0);
+    },
+  );
+
+  test('offline development demo session uses local token fallback', () async {
+    final primary = _AuthRepositoryStub(
+      () async => const OtpDispatch(),
+      demoSessionResult: () async =>
+          throw const AuthFailure(AuthFailureType.offline),
+      accessToken: 'unavailable-primary-token',
+    );
+    final fallback = _AuthRepositoryStub(
+      () async => const OtpDispatch(),
+      demoSessionResult: () async => _demoSession,
+      accessToken: 'local-demo-token',
+    );
+    final controller = AuthController(
+      primary,
+      developmentDemoRepository: fallback,
+    );
+
+    expect(await controller.createDevelopmentDemoSession(), isTrue);
+    expect(await controller.getAccessToken(), 'local-demo-token');
+    expect(primary.demoSessionCalls, 1);
+    expect(fallback.demoSessionCalls, 1);
   });
 }

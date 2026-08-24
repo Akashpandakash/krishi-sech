@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
+import 'package:krishi_sech/app/theme/app_motion.dart';
 
 abstract final class AppTheme {
   static ThemeData get light {
@@ -30,6 +31,18 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
       ),
+      filledButtonTheme: const FilledButtonThemeData(
+        style: ButtonStyle(animationDuration: AppMotion.fast),
+      ),
+      elevatedButtonTheme: const ElevatedButtonThemeData(
+        style: ButtonStyle(animationDuration: AppMotion.fast),
+      ),
+      outlinedButtonTheme: const OutlinedButtonThemeData(
+        style: ButtonStyle(animationDuration: AppMotion.fast),
+      ),
+      textButtonTheme: const TextButtonThemeData(
+        style: ButtonStyle(animationDuration: AppMotion.fast),
+      ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: colorScheme.surface,
@@ -56,6 +69,18 @@ abstract final class AppTheme {
         centerTitle: false,
         backgroundColor: colorScheme.surface,
         foregroundColor: colorScheme.onSurface,
+      ),
+      filledButtonTheme: const FilledButtonThemeData(
+        style: ButtonStyle(animationDuration: AppMotion.fast),
+      ),
+      elevatedButtonTheme: const ElevatedButtonThemeData(
+        style: ButtonStyle(animationDuration: AppMotion.fast),
+      ),
+      outlinedButtonTheme: const OutlinedButtonThemeData(
+        style: ButtonStyle(animationDuration: AppMotion.fast),
+      ),
+      textButtonTheme: const TextButtonThemeData(
+        style: ButtonStyle(animationDuration: AppMotion.fast),
       ),
     );
   }

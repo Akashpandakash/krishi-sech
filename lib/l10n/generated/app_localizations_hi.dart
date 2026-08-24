@@ -295,6 +295,27 @@ class AppLocalizationsHi extends AppLocalizations {
   String get notificationsLoadError => 'सूचनाएँ लोड नहीं हो सकीं।';
 
   @override
+  String get notificationWeatherTitle => 'आज बारिश की संभावना';
+
+  @override
+  String get notificationWeatherMessage =>
+      'आज दोपहर बारिश हो सकती है। सिंचाई कुछ समय के लिए टालें।';
+
+  @override
+  String get notificationCropTaskTitle => 'फसल कार्य अनुस्मारक';
+
+  @override
+  String get notificationCropTaskMessage =>
+      'आज धान की फसल में कीटों की जाँच करें।';
+
+  @override
+  String get notificationMarketTitle => 'बाज़ार भाव अपडेट';
+
+  @override
+  String get notificationMarketMessage =>
+      'स्थानीय मंडी में गेहूँ के भाव बढ़े हैं।';
+
+  @override
   String get goodMorning => 'सुप्रभात,';
 
   @override
@@ -816,6 +837,77 @@ class AppLocalizationsHi extends AppLocalizations {
   String get aiTyping => 'कृषि AI उत्तर लिख रहा है...';
 
   @override
+  String get aiResponseGreeting =>
+      'नमस्ते! आज किस फसल के लिए क्या सहायता चाहिए, बताएँ।';
+
+  @override
+  String get aiResponseLanguageSupport =>
+      'हाँ, मैं बंगाली समझ सकता हूँ। आप अपना खेती से जुड़ा प्रश्न बांग्ला में पूछ सकते हैं।';
+
+  @override
+  String get aiResponseCropProblemWheat =>
+      'मैं गेहूँ की समस्या में सहायता कर सकता हूँ। बताएँ कि पीली पत्तियाँ, धब्बे, कीट, कमजोर बढ़वार या सूखने जैसे कौन से लक्षण दिख रहे हैं।';
+
+  @override
+  String get aiResponseCropProblemRice =>
+      'मैं धान की समस्या में सहायता कर सकता हूँ। बताएँ कि पीली पत्तियाँ, धब्बे, कीट, कम कल्ले, मुरझाना या सूखना दिखाई दे रहा है।';
+
+  @override
+  String get aiResponseCropProblemGeneral =>
+      'मैं फसल की समस्या समझने में सहायता कर सकता हूँ। फसल का नाम और पीली पत्तियाँ, धब्बे, कीट, कमजोर बढ़वार, मुरझाना या सूखना जैसे लक्षण बताएँ।';
+
+  @override
+  String get aiResponseIrrigationRain =>
+      'आज बारिश की संभावना है, इसलिए सिंचाई रोकें और बारिश के बाद मिट्टी की नमी जाँचें।';
+
+  @override
+  String get aiResponseIrrigationNormal =>
+      'भारी बारिश की संभावना नहीं है। मिट्टी की नमी 5–7 सेमी गहराई तक जाँचें और सूखी होने पर सुबह जल्दी सिंचाई करें।';
+
+  @override
+  String get aiResponseRainExpected =>
+      'आज बारिश की संभावना है। निकासी नालियाँ साफ रखें और कटी फसल व कृषि सामग्री सुरक्षित करें।';
+
+  @override
+  String get aiResponseWeatherNormal =>
+      'अभी भारी बारिश का स्पष्ट संकेत नहीं है। सामान्य काम जारी रखें, लेकिन छिड़काव से पहले नवीनतम मौसम जाँचें।';
+
+  @override
+  String get aiResponseFertilizer =>
+      'उर्वरक फसल, विकास अवस्था और मिट्टी परीक्षण पर निर्भर करता है। अनुमानित मात्रा न दें; ये जानकारी बताएँ या स्थानीय मिट्टी जाँच केंद्र से संपर्क करें।';
+
+  @override
+  String get aiResponsePests =>
+      'प्रभावित पत्तियों के दोनों तरफ देखें, अधिक प्रभावित पौधों को अलग करें और पहले ट्रैप का उपयोग करें। कीट की पहचान से पहले कीटनाशक न डालें।';
+
+  @override
+  String get aiResponseYellowLeaves =>
+      'अधिक पानी, नाइट्रोजन की कमी, जड़ की क्षति या रोग से पत्तियाँ पीली हो सकती हैं। मिट्टी की नमी और पीली पड़ने की शुरुआत पुरानी या नई पत्तियों से हुई है, यह जाँचें।';
+
+  @override
+  String get aiResponseCropDisease =>
+      'धब्बे, मुरझाना, फफूंद और तने के प्रभावित हिस्से देखें। फसल और लक्षण की सही पहचान से पहले अनावश्यक छिड़काव न करें।';
+
+  @override
+  String get aiResponseMarketPrice =>
+      'फसल, गुणवत्ता और मंडी के अनुसार भाव बदलते हैं। बेचने से पहले Market अनुभाग में आसपास की मंडियों के भाव की तुलना करें।';
+
+  @override
+  String get aiResponseSowingTime =>
+      'सही बुवाई समय फसल, किस्म, स्थानीय बारिश और मिट्टी के तापमान पर निर्भर करता है। बेहतर सलाह के लिए फसल और क्षेत्र बताएँ।';
+
+  @override
+  String get aiResponseGovernmentSchemes =>
+      'राज्य और किसान श्रेणी के अनुसार योजना की पात्रता बदलती है। आधार, भूमि और बैंक दस्तावेजों के साथ राज्य कृषि पोर्टल या नजदीकी कृषि कार्यालय से संपर्क करें।';
+
+  @override
+  String get aiResponseAgriculturalExpert =>
+      'विशेषज्ञ सहायता के लिए नजदीकी कृषि विज्ञान केंद्र, कृषि विस्तार अधिकारी या राज्य कृषि हेल्पलाइन से संपर्क करें।';
+
+  @override
+  String get aiResponseGeneral => 'फसल का नाम और दिखाई देने वाली समस्या बताएँ।';
+
+  @override
   String get krishiMarket => 'कृषि बाज़ार';
 
   @override
@@ -854,6 +946,32 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String mandiUpdatedAt(String time) {
+    return 'अंतिम अपडेट: $time';
+  }
+
+  @override
+  String mandiCachedAt(String time) {
+    return 'कैश किया गया भाव • $time पर अपडेट';
+  }
+
+  @override
+  String mandiReferenceRecordedAt(String time) {
+    return 'संदर्भ भाव • $time पर दर्ज';
+  }
+
+  @override
+  String get mandiFreshnessUnavailable =>
+      'भाव कितना नया है, इसकी जानकारी उपलब्ध नहीं है';
+
+  @override
+  String get mandiReferenceNotice =>
+      'ऐप में सुरक्षित संदर्भ भाव। वर्तमान मंडी भाव सत्यापित नहीं हैं।';
+
+  @override
+  String get mandiTrendNotVerified => 'वर्तमान भाव का रुझान सत्यापित नहीं है';
+
+  @override
   String get trendUp => 'भाव बढ़ रहा है';
 
   @override
@@ -890,6 +1008,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get tools => 'औज़ार';
 
   @override
+  String get premiumWheatSeeds => 'उन्नत गेहूँ बीज';
+
+  @override
+  String get organicFertilizer => 'जैविक खाद';
+
+  @override
+  String get gardenSprayer => 'बाग़ स्प्रेयर';
+
+  @override
+  String get tomatoSeeds => 'टमाटर बीज';
+
+  @override
   String pricePerBag(String price) {
     return '$price / बोरी';
   }
@@ -906,6 +1036,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get marketDescription => 'विवरण';
 
   @override
+  String get marketAboutProduct => 'इस उत्पाद के बारे में';
+
+  @override
   String get marketAvailability => 'उपलब्धता';
 
   @override
@@ -918,6 +1051,22 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get marketOutOfStock => 'फिलहाल स्टॉक में नहीं';
+
+  @override
+  String get marketReferenceCatalogNotice =>
+      'केवल संदर्भ कैटलॉग। स्टॉक और खरीद की लाइव पुष्टि नहीं है।';
+
+  @override
+  String marketReferenceQuantity(int quantity) {
+    return 'कैटलॉग मात्रा: $quantity (लाइव स्टॉक नहीं)';
+  }
+
+  @override
+  String get marketReferenceUnavailable =>
+      'कैटलॉग में यह वस्तु अनुपलब्ध दर्ज है';
+
+  @override
+  String get marketReviewPurchase => 'खरीद की समीक्षा करें';
 
   @override
   String get marketBag => 'बोरी';
@@ -943,6 +1092,124 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get marketCheckoutComingSoon =>
       'चेकआउट और भुगतान अभी उपलब्ध नहीं हैं।';
+
+  @override
+  String get marketPurchasingComingSoon => 'खरीदारी की सुविधा जल्द आएगी';
+
+  @override
+  String get marketPurchaseQuantity => 'मात्रा';
+
+  @override
+  String marketQuantityValue(int quantity) {
+    return 'मात्रा: $quantity';
+  }
+
+  @override
+  String get marketPurchaseTotal => 'कुल';
+
+  @override
+  String marketPurchaseTotalValue(String total) {
+    return 'कुल $total';
+  }
+
+  @override
+  String get marketBuyNow => 'अभी खरीदें';
+
+  @override
+  String get marketCheckout => 'चेकआउट';
+
+  @override
+  String get marketDeliveryDetails => 'डिलीवरी की जानकारी';
+
+  @override
+  String get marketDeliveryAddress => 'डिलीवरी का पता';
+
+  @override
+  String get marketVillageLocality => 'गाँव / इलाका';
+
+  @override
+  String get marketPinCode => 'पिन कोड';
+
+  @override
+  String get marketFulfillmentMethod => 'प्राप्ति का तरीका';
+
+  @override
+  String get marketDelivery => 'डिलीवरी';
+
+  @override
+  String get marketPickup => 'पिकअप';
+
+  @override
+  String get marketFulfillmentNotice =>
+      'लॉजिस्टिक्स जुड़ने के बाद सामान पहुँचाने की पुष्टि होगी।';
+
+  @override
+  String get marketOrderSummary => 'ऑर्डर सारांश';
+
+  @override
+  String get marketItemSubtotal => 'सामान का उप-योग';
+
+  @override
+  String get marketNotCalculated => 'गणना नहीं हुई';
+
+  @override
+  String get marketReviewOrder => 'ऑर्डर की समीक्षा करें';
+
+  @override
+  String get marketProductAndSeller => 'उत्पाद और विक्रेता';
+
+  @override
+  String get marketPricePerUnit => 'प्रति इकाई कीमत';
+
+  @override
+  String get marketChangeQuantity => 'मात्रा बदलें';
+
+  @override
+  String get marketEditDeliveryDetails => 'संपादित करें';
+
+  @override
+  String get marketContinueToPayment => 'भुगतान पर जाएँ';
+
+  @override
+  String get marketPayment => 'भुगतान';
+
+  @override
+  String get marketPaymentMethod => 'भुगतान का तरीका';
+
+  @override
+  String get marketUpi => 'यूपीआई';
+
+  @override
+  String get marketCard => 'कार्ड';
+
+  @override
+  String get marketCashOnDelivery => 'डिलीवरी पर नकद';
+
+  @override
+  String get marketComingSoon => 'जल्द आ रहा है';
+
+  @override
+  String get marketPaymentUnavailable =>
+      'भुगतान सुविधा अभी उपलब्ध नहीं है। कोई भुगतान या ऑर्डर नहीं बनेगा।';
+
+  @override
+  String get marketPaymentSetupRequired => 'भुगतान सेटअप आवश्यक';
+
+  @override
+  String get premiumWheatSeedsDescription =>
+      'समय पर बुवाई और अच्छी फसल स्थापना के लिए उपयुक्त स्वच्छ, उच्च गुणवत्ता वाला गेहूँ बीज।';
+
+  @override
+  String get organicFertilizerDescription =>
+      'मिट्टी की संरचना और धीरे-धीरे पोषक तत्व उपलब्ध कराने वाला जैविक मृदा सुधारक।';
+
+  @override
+  String get gardenSprayerDescription =>
+      'पानी और अनुमोदित फसल उपचारों के सावधानीपूर्वक उपयोग के लिए टिकाऊ हाथ से चलने वाला स्प्रेयर।';
+
+  @override
+  String get tomatoSeedsDescription =>
+      'घरेलू बगीचे और छोटे सब्ज़ी खेतों के लिए उपयुक्त चुने हुए टमाटर बीज।';
 
   @override
   String get profile => 'प्रोफ़ाइल';
@@ -1025,7 +1292,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get screenshotSelectionFailed => 'स्क्रीनशॉट नहीं चुना जा सका।';
 
   @override
-  String get submitReport => 'रिपोर्ट जमा करें';
+  String get submitReport => 'रिपोर्ट इस डिवाइस पर सुरक्षित करें';
 
   @override
   String get reportSubmittedSuccessfully =>
@@ -1039,7 +1306,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get supportReportsLoadError => 'सुरक्षित रिपोर्ट लोड नहीं हो सकीं।';
 
   @override
-  String get noSupportReports => 'अभी कोई डेमो रिपोर्ट जमा नहीं हुई है।';
+  String get noSupportReports =>
+      'इस डिवाइस पर अभी कोई रिपोर्ट सुरक्षित नहीं है।';
 
   @override
   String supportReportsSaved(int count) {
@@ -1059,6 +1327,25 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get termsConditionsSummary =>
       'यह डेवलपमेंट बिल्ड खेती की जानकारी और डेमो सेवाएँ देता है। महत्वपूर्ण खेती संबंधी निर्णय योग्य स्थानीय विशेषज्ञ से जाँचें।';
+
+  @override
+  String get supportContactNotConfigured =>
+      'आधिकारिक सहायता संपर्क अभी कॉन्फ़िगर नहीं किया गया है।';
+
+  @override
+  String get supportReportLocalOnlyNotice =>
+      'रिपोर्ट केवल इस डिवाइस पर सुरक्षित होती है। कोई सहायता अनुरोध भेजा नहीं जाता।';
+
+  @override
+  String get releaseContentRequired => 'रिलीज़ सामग्री आवश्यक है';
+
+  @override
+  String get privacyPolicyContentRequired =>
+      'इस ऐप में स्वीकृत प्रोडक्शन गोपनीयता नीति उपलब्ध नहीं कराई गई है।';
+
+  @override
+  String get termsContentRequired =>
+      'इस ऐप में स्वीकृत प्रोडक्शन नियम और शर्तें उपलब्ध नहीं कराई गई हैं।';
 
   @override
   String get appVersion => 'ऐप संस्करण';
@@ -1100,7 +1387,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get state => 'राज्य';
 
   @override
-  String get district => 'ज़िला';
+  String get district => 'जिला';
 
   @override
   String get city => 'शहर';
@@ -1716,6 +2003,45 @@ class AppLocalizationsHi extends AppLocalizations {
   String get smartNeedsAttention => 'अभी जाँचें';
 
   @override
+  String get smartRecommendationDetails => 'सुझाव का विवरण';
+
+  @override
+  String get smartCurrentRecommendation => 'वर्तमान सुझाव';
+
+  @override
+  String get smartRecommendationQuantity => 'मात्रा';
+
+  @override
+  String get smartRecommendationTiming => 'सुझाया गया समय';
+
+  @override
+  String get smartRecommendationConfidence => 'सुझाव की विश्वसनीयता';
+
+  @override
+  String get smartCropContext => 'फसल की जानकारी';
+
+  @override
+  String get smartWeatherContext => 'मौसम की जानकारी';
+
+  @override
+  String get smartTemperature => 'तापमान';
+
+  @override
+  String get smartSavedRecommendationSource =>
+      'सहेजा गया सुझाव — ऑफ़लाइन भी उपलब्ध';
+
+  @override
+  String get smartCurrentRecommendationSource => 'वर्तमान सुझाव का डेटा';
+
+  @override
+  String get smartDiseaseRiskNotDiagnosis =>
+      'यह जोखिम का संकेत है, रोग की पक्की पहचान नहीं। उपचार करने से पहले फसल को ध्यान से जाँचें।';
+
+  @override
+  String get smartRecommendationUnavailableMessage =>
+      'अभी सुझाव का डेटा उपलब्ध नहीं है। होम पर लौटें और कनेक्शन मिलने पर फिर कोशिश करें।';
+
+  @override
   String get save => 'सहेजें';
 
   @override
@@ -1741,7 +2067,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get irrigationSource => 'सिंचाई का स्रोत';
 
   @override
-  String get mainCrops => 'मुख्य फसलें (अल्पविराम से अलग करें)';
+  String get mainCrops => 'मुख्य फसलें';
+
+  @override
+  String get selectCrops => 'फसलें चुनें';
+
+  @override
+  String get selectSoilType => 'मिट्टी का प्रकार चुनें';
 
   @override
   String get coarseLocationOptional => 'सामान्य स्थान (वैकल्पिक)';
@@ -1760,63 +2092,497 @@ class AppLocalizationsHi extends AppLocalizations {
   String get farmer => 'किसान';
 
   @override
-  String get signInWithGoogle => 'Continue with Google';
+  String get marketSell => 'बेचें';
 
   @override
-  String get orLabel => 'or';
+  String get sellYourProduce => 'अपनी उपज बेचें';
 
   @override
-  String get googleSignInFailed => 'Google sign-in failed. Please try again.';
+  String get sellReachBuyers =>
+      'सत्यापित खरीदारों और थोक विक्रेताओं तक सीधे पहुँचें।';
 
   @override
-  String get marketKilogram => 'किलो';
+  String get sellAProduct => 'उत्पाद बेचें';
 
   @override
-  String get marketLitre => 'लीटर';
+  String get sellMyListings => 'मेरी लिस्टिंग';
 
   @override
-  String get marketOffline =>
-      'आप ऑफ़लाइन हैं। बाज़ार देखने के लिए इंटरनेट से जुड़ें।';
+  String get sellPending => 'लंबित';
 
   @override
-  String get marketCatalogueEmpty =>
-      'अभी तक कोई उत्पाद सूचीबद्ध नहीं है। कृपया कुछ समय बाद देखें।';
+  String get sellLive => 'लाइव';
 
   @override
-  String get mandiOffline =>
-      'आप ऑफ़लाइन हैं। मंडी भाव देखने के लिए इंटरनेट से जुड़ें।';
+  String get sellSold => 'बिक चुका';
 
   @override
-  String get mandiUnavailable =>
-      'अभी मंडी भाव उपलब्ध नहीं हैं। कृपया बाद में पुनः प्रयास करें।';
+  String get sellNoListings => 'अभी कोई उत्पाद सूचीबद्ध नहीं है।';
 
   @override
-  String get mandiLocationMissing =>
-      'अपने राज्य के मंडी भाव देखने के लिए अपने खेत का स्थान सेट करें।';
+  String get sellEmptyHelp => 'अपनी उपज सूचीबद्ध करें और खरीदारों से जुड़ें।';
 
   @override
-  String get noMandiPricesPublished =>
-      'आज आपके राज्य के लिए कोई मंडी भाव प्रकाशित नहीं हुआ है।';
+  String get sellListingsUnavailable => 'लिस्टिंग अभी उपलब्ध नहीं है।';
 
   @override
-  String get aiResponseUnavailable =>
-      'सहायक अभी उत्तर नहीं दे सका। कृपया फिर से प्रयास करें।';
+  String get sellProduct => 'उत्पाद बेचें';
 
   @override
-  String mandiArrivalDate(String date) {
-    return 'भाव की तारीख: $date';
+  String get sellSelectCrop => 'फसल चुनें';
+
+  @override
+  String get sellProductPhotos => 'उत्पाद की तस्वीरें';
+
+  @override
+  String get sellPhotoUnavailable => 'तस्वीर नहीं चुनी जा सकी। फिर कोशिश करें।';
+
+  @override
+  String get sellAvailableQuantity => 'उपलब्ध मात्रा';
+
+  @override
+  String get sellSellingDetails => 'बिक्री विवरण';
+
+  @override
+  String get sellPerUnit => 'प्रति इकाई';
+
+  @override
+  String get sellPhotoAdded => 'फ़ोटो जोड़ी गई';
+
+  @override
+  String get sellReplacePhoto => 'बदलें';
+
+  @override
+  String get sellRemovePhoto => 'फ़ोटो हटाएँ';
+
+  @override
+  String get sellQuantity => 'मात्रा';
+
+  @override
+  String get sellUnit => 'इकाई';
+
+  @override
+  String get sellAskingPrice => 'आपकी माँगी कीमत';
+
+  @override
+  String get sellPrice => 'कीमत';
+
+  @override
+  String get sellQualityOptional => 'गुणवत्ता / ग्रेड (वैकल्पिक)';
+
+  @override
+  String get sellQualityHint => 'जैसे: प्रीमियम, ताज़ी कटाई';
+
+  @override
+  String get sellAvailability => 'उपलब्धता';
+
+  @override
+  String get sellAvailableNow => 'अभी उपलब्ध';
+
+  @override
+  String get sellAvailableFrom => 'इस तारीख से उपलब्ध';
+
+  @override
+  String sellAvailableFromDate(String date) {
+    return '$date से उपलब्ध';
   }
 
   @override
-  String get consultExpertGuidance =>
-      'विशेषज्ञ सहायता के लिए नजदीकी कृषि विज्ञान केंद्र, कृषि विस्तार अधिकारी या राज्य कृषि हेल्पलाइन से संपर्क करें।';
+  String get sellCollectionLocation => 'संग्रह स्थान';
 
   @override
-  String mandiPartialList(int count) {
-    return 'हमारी टीम द्वारा दर्ज $count भाव दिखाए जा रहे हैं। लाइव मंडी फ़ीड उपलब्ध नहीं है, इसलिए यह आज का पूरा बाज़ार नहीं है।';
+  String get sellLocationHint => 'गाँव, खेत या संग्रह केंद्र';
+
+  @override
+  String get sellNotesOptional => 'उत्पाद विवरण / नोट्स (वैकल्पिक)';
+
+  @override
+  String get sellNotesHint => 'ताज़गी, पैकेजिंग या कटाई का विवरण';
+
+  @override
+  String get sellSubmitForReview => 'समीक्षा के लिए भेजें';
+
+  @override
+  String get sellUnderReview => 'समीक्षाधीन';
+
+  @override
+  String get sellCropRequired => 'कृपया फसल चुनें।';
+
+  @override
+  String get sellDateRequired => 'कृपया उपलब्धता की तारीख चुनें।';
+
+  @override
+  String get sellPositiveNumber => 'शून्य से अधिक मान दर्ज करें।';
+
+  @override
+  String get sellSubmitError => 'लिस्टिंग सहेजी नहीं जा सकी। फिर कोशिश करें।';
+
+  @override
+  String get sellUnitKg => 'किग्रा';
+
+  @override
+  String get sellUnitQuintal => 'क्विंटल';
+
+  @override
+  String get sellUnitTon => 'टन';
+
+  @override
+  String get sellListingDetails => 'लिस्टिंग विवरण';
+
+  @override
+  String get sellListingNotFound => 'लिस्टिंग नहीं मिली।';
+
+  @override
+  String get editListing => 'लिस्टिंग संपादित करें';
+
+  @override
+  String get deleteListing => 'लिस्टिंग हटाएँ';
+
+  @override
+  String get sellDeleteConfirmation => 'यह स्थानीय लिस्टिंग हटाएँ?';
+
+  @override
+  String get farmerProduce => 'किसान उपज';
+
+  @override
+  String get agriSupplies => 'कृषि सामग्री';
+
+  @override
+  String get farmerProduceHeroTitle => 'सीधे किसानों से ताज़ा उपज';
+
+  @override
+  String get farmerProduceHeroSubtitle =>
+      'सीधे उत्पादकों से उपलब्ध कृषि उपज देखें।';
+
+  @override
+  String get searchFarmerProduce => 'फसल या उपज खोजें';
+
+  @override
+  String get farmerProduceLoadError => 'किसान उपज लोड नहीं हो सकी।';
+
+  @override
+  String get noFarmerProduce => 'अभी कोई किसान उपज उपलब्ध नहीं है।';
+
+  @override
+  String get approvedListingsAppearHere =>
+      'स्वीकृत किसान लिस्टिंग यहाँ दिखाई देंगी।';
+
+  @override
+  String get noFarmerProduceMatches => 'इन फ़िल्टर से कोई किसान उपज नहीं मिली।';
+
+  @override
+  String produceQuantityAvailable(String quantity, String unit) {
+    return '$quantity $unit उपलब्ध';
   }
 
   @override
-  String get mandiPartialListShort =>
-      'आंशिक सूची — लाइव मंडी फ़ीड उपलब्ध नहीं है।';
+  String get farmerProduceDetails => 'उपज विवरण';
+
+  @override
+  String get purchaseComingSoon =>
+      'संपर्क और खरीद विकल्प जल्द आएँगे। कोई ऑर्डर नहीं किया गया है।';
+
+  @override
+  String get farmerProduceCropFilter => 'फसल';
+
+  @override
+  String get farmerProduceLocationFilter => 'स्थान';
+
+  @override
+  String get farmerProduceAvailabilityFilter => 'उपलब्धता';
+
+  @override
+  String get wholesaleProduce => 'थोक कृषि उपज';
+
+  @override
+  String get produceListingUnavailable =>
+      'इस उपज के लिए खरीद अनुरोध उपलब्ध नहीं है।';
+
+  @override
+  String get requestQuantity => 'आवश्यक मात्रा';
+
+  @override
+  String get estimatedValue => 'अनुमानित मूल्य';
+
+  @override
+  String get estimatedValueNote =>
+      'यह केवल अनुमान है। अंतिम कीमत और शर्तें किसान से सीधे तय होंगी।';
+
+  @override
+  String get decreaseQuantity => 'मात्रा घटाएँ';
+
+  @override
+  String get increaseQuantity => 'मात्रा बढ़ाएँ';
+
+  @override
+  String get sendPurchaseRequest => 'खरीद अनुरोध भेजें';
+
+  @override
+  String get purchaseRequest => 'खरीद अनुरोध';
+
+  @override
+  String get purchaseRequestSubtitle =>
+      'किसान के साथ अपनी थोक आवश्यकता साझा करें।';
+
+  @override
+  String get buyerDetails => 'खरीदार का विवरण';
+
+  @override
+  String get buyerBusinessName => 'खरीदार / व्यवसाय का नाम';
+
+  @override
+  String get contactPerson => 'संपर्क व्यक्ति';
+
+  @override
+  String get businessFirmOptional => 'व्यवसाय / फर्म (वैकल्पिक)';
+
+  @override
+  String get fulfillmentPreference => 'प्राप्ति का विकल्प';
+
+  @override
+  String get pickupFromFarmer => 'किसान से पिकअप';
+
+  @override
+  String get requestDelivery => 'डिलीवरी का अनुरोध';
+
+  @override
+  String get deliverySetupWarning =>
+      'डिलीवरी व्यवस्था अभी उपलब्ध नहीं है। यह विकल्प केवल अनुरोध के पूर्वावलोकन में शामिल होगा।';
+
+  @override
+  String get buyerLocation => 'खरीदार का स्थान';
+
+  @override
+  String get locality => 'इलाका';
+
+  @override
+  String get pinCode => 'पिन कोड';
+
+  @override
+  String get messageOptional => 'किसान के लिए संदेश (वैकल्पिक)';
+
+  @override
+  String get messageToFarmerHint => 'गुणवत्ता, समय या संग्रह की आवश्यकता लिखें';
+
+  @override
+  String get reviewRequest => 'अनुरोध की समीक्षा';
+
+  @override
+  String get reviewPurchaseRequest => 'खरीद अनुरोध की समीक्षा';
+
+  @override
+  String get produceSummary => 'उपज सारांश';
+
+  @override
+  String get quantityAndEstimate => 'मात्रा और अनुमान';
+
+  @override
+  String get editQuantity => 'मात्रा बदलें';
+
+  @override
+  String get editBuyerDetails => 'खरीदार विवरण बदलें';
+
+  @override
+  String get editFulfillment => 'प्राप्ति विकल्प बदलें';
+
+  @override
+  String get buyerInformation => 'खरीदार की जानकारी';
+
+  @override
+  String get requestNote => 'अनुरोध संदेश';
+
+  @override
+  String get preparePurchaseRequest => 'खरीद अनुरोध तैयार करें';
+
+  @override
+  String get purchaseRequestReady => 'खरीद अनुरोध तैयार है';
+
+  @override
+  String get purchaseRequestReadyMessage =>
+      'आपका थोक खरीद अनुरोध भेजने के लिए तैयार है।';
+
+  @override
+  String get farmerResponsePending =>
+      'अभी कोई अनुरोध भेजा नहीं गया है। किसान की स्वीकृति, स्टॉक, कीमत, डिलीवरी और भुगतान की पुष्टि नहीं हुई है।';
+
+  @override
+  String get submissionSetupRequired => 'सबमिशन व्यवस्था आवश्यक';
+
+  @override
+  String get validMobileRequired => 'मान्य 10 अंकों का मोबाइल नंबर दर्ज करें।';
+
+  @override
+  String get validPinRequired => 'मान्य 6 अंकों का पिन कोड दर्ज करें।';
+
+  @override
+  String get quantityMustBePositive => 'मात्रा शून्य से अधिक होनी चाहिए।';
+
+  @override
+  String quantityExceedsAvailable(String quantity, String unit) {
+    return 'मात्रा $quantity $unit से अधिक नहीं हो सकती।';
+  }
+
+  @override
+  String get notAnOrderNotice =>
+      'यह खरीद अनुरोध का पूर्वावलोकन है, ऑर्डर या भुगतान नहीं।';
+
+  @override
+  String get expertSupport => 'विशेषज्ञ सहायता';
+
+  @override
+  String get expertSupportSubtitle =>
+      'फसल स्वास्थ्य की उन समस्याओं के लिए मार्गदर्शन पाएँ जिन्हें विशेषज्ञ ध्यान की आवश्यकता है।';
+
+  @override
+  String get cropHealthSupport => 'फसल स्वास्थ्य सहायता';
+
+  @override
+  String get detectedIssue => 'पहचानी गई समस्या';
+
+  @override
+  String get riskLevel => 'जोखिम स्तर';
+
+  @override
+  String get expertSupportNoContext =>
+      'फसल स्कैन का विवरण उपलब्ध नहीं है। आप फिर भी समीक्षा के लिए समस्या बता सकते हैं।';
+
+  @override
+  String get howWouldYouLikeHelp => 'आप किस तरह सहायता लेना चाहेंगे?';
+
+  @override
+  String get askAnExpert => 'विशेषज्ञ से पूछें';
+
+  @override
+  String get askAnExpertDescription =>
+      'अपनी फसल की समस्या कृषि विशेषज्ञ के साथ साझा करें।';
+
+  @override
+  String get scheduleConsultation => 'परामर्श तय करें';
+
+  @override
+  String get scheduleConsultationDescription =>
+      'विशेषज्ञ मार्गदर्शन के लिए सुविधाजनक समय चुनें।';
+
+  @override
+  String get callSupport => 'सहायता को कॉल करें';
+
+  @override
+  String get callSupportDescription =>
+      'कॉल सेवा उपलब्ध होने पर कृषि सहायता से बात करें।';
+
+  @override
+  String get comingSoon => 'जल्द आ रहा है';
+
+  @override
+  String get prepareSupportRequest => 'सहायता अनुरोध तैयार करें';
+
+  @override
+  String get problemDescription => 'समस्या का विवरण';
+
+  @override
+  String get problemDescriptionHint =>
+      'अपनी फसल में जो देख रहे हैं उसका वर्णन करें...';
+
+  @override
+  String get problemDescriptionRequired => 'कृपया फसल की समस्या बताएँ।';
+
+  @override
+  String get preferredLanguage => 'पसंदीदा भाषा';
+
+  @override
+  String get addPhotoOptional => 'फोटो जोड़ें (वैकल्पिक)';
+
+  @override
+  String get changePhoto => 'दूसरी फोटो चुनें';
+
+  @override
+  String get photoCouldNotBeAdded => 'फोटो जोड़ी नहीं जा सकी। फिर कोशिश करें।';
+
+  @override
+  String get reviewSupportRequest => 'सहायता अनुरोध की समीक्षा';
+
+  @override
+  String get requestDetails => 'अनुरोध का विवरण';
+
+  @override
+  String get attachedPhoto => 'संलग्न फोटो';
+
+  @override
+  String get expertServiceNotConnected =>
+      'विशेषज्ञ सहायता सेवा अभी जुड़ी नहीं है। कोई अनुरोध भेजा नहीं जाएगा।';
+
+  @override
+  String get supportSetupRequired => 'सहायता व्यवस्था आवश्यक';
+
+  @override
+  String get previewExpertSupport => 'विशेषज्ञ सहायता का पूर्वावलोकन';
+
+  @override
+  String get editProfile => 'प्रोफ़ाइल संपादित करें';
+
+  @override
+  String get profileCompletion => 'प्रोफ़ाइल पूर्णता';
+
+  @override
+  String profileCompletePercent(int percent) {
+    return '$percent% पूर्ण';
+  }
+
+  @override
+  String get myFarm => 'मेरा खेत';
+
+  @override
+  String get farmProfileNotAdded => 'खेत की प्रोफ़ाइल नहीं जोड़ी गई';
+
+  @override
+  String get farmProfileNotAddedDescription =>
+      'खेती की जानकारी एक जगह रखने के लिए खेत का विवरण जोड़ें।';
+
+  @override
+  String activeCropsCount(int count) {
+    return '$count सक्रिय फसलें';
+  }
+
+  @override
+  String get myActivity => 'मेरी गतिविधि';
+
+  @override
+  String get marketActivity => 'बाज़ार गतिविधि';
+
+  @override
+  String get quickActions => 'त्वरित कार्य';
+
+  @override
+  String get accountPreferences => 'खाता और प्राथमिकताएँ';
+
+  @override
+  String get myListings => 'मेरी लिस्टिंग';
+
+  @override
+  String get pendingReview => 'समीक्षा लंबित';
+
+  @override
+  String get liveListings => 'सक्रिय लिस्टिंग';
+
+  @override
+  String get sold => 'बिक चुका';
+
+  @override
+  String get farmLocation => 'खेत का स्थान';
+
+  @override
+  String get addLabel => 'जोड़ें';
+
+  @override
+  String get editLabel => 'संपादित करें';
+
+  @override
+  String get aiOfflineGuidanceLabel => 'ऑफ़लाइन सलाह';
+
+  @override
+  String get aiUnknownSourceLabel => 'सलाह का स्रोत उपलब्ध नहीं है';
+
+  @override
+  String get aiServiceUnavailable =>
+      'लाइव AI अभी उपलब्ध नहीं है। आप फिर कोशिश कर सकते हैं।';
 }

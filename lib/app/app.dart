@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:krishi_sech/app/router/app_router.dart';
 import 'package:krishi_sech/app/router/app_routes.dart';
 import 'package:krishi_sech/app/theme/app_theme.dart';
-import 'package:krishi_sech/core/network/api_config.dart';
-import 'package:krishi_sech/features/ai_assistant/data/datasources/remote_ai_chat_data_source.dart';
+import 'package:krishi_sech/features/ai_assistant/data/repositories/local_ai_response_repository.dart';
 import 'package:krishi_sech/features/ai_assistant/presentation/ai_chat_scope.dart';
 import 'package:krishi_sech/features/ai_assistant/presentation/controllers/ai_chat_controller.dart';
 import 'package:krishi_sech/core/localization/locale_controller.dart';
 import 'package:krishi_sech/core/localization/locale_scope.dart';
 import 'package:krishi_sech/core/localization/app_localization_config.dart';
-import 'package:krishi_sech/core/observability/analytics_service.dart';
 import 'package:krishi_sech/features/location/presentation/controllers/location_controller.dart';
 import 'package:krishi_sech/features/login/data/repositories/in_memory_auth_repository.dart';
 import 'package:krishi_sech/features/login/presentation/auth_scope.dart';
@@ -29,10 +27,10 @@ import 'package:krishi_sech/l10n/generated/app_localizations.dart';
 import 'package:krishi_sech/features/profile/data/repositories/in_memory_profile_repository.dart';
 import 'package:krishi_sech/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:krishi_sech/features/profile/presentation/profile_scope.dart';
-import 'package:krishi_sech/features/notifications/data/datasources/remote_app_notification_data_source.dart';
-import 'package:krishi_sech/features/notifications/data/repositories/app_notification_repository_impl.dart';
+import 'package:krishi_sech/features/notifications/data/repositories/local_app_notification_repository.dart';
 import 'package:krishi_sech/features/notifications/presentation/app_notification_scope.dart';
 import 'package:krishi_sech/features/notifications/presentation/controllers/app_notification_controller.dart';
+import 'package:krishi_sech/core/config/app_environment.dart';
 
 class KrishiSechApp extends StatefulWidget {
   const KrishiSechApp({
@@ -77,9 +75,9 @@ class _KrishiSechAppState extends State<KrishiSechApp> {
   late final bool _ownsSeasonalAdviceController;
   late final AiChatController _aiChatController;
   late final bool _ownsAiChatController;
-  late final CropController _cropController;
+  late CropController _cropController;
   late final bool _ownsCropController;
-  late final CropTaskController _cropTaskController;
+  late CropTaskController _cropTaskController;
   late final bool _ownsCropTaskController;
   late final CropHealthRecordController _cropHealthRecordController;
   late final bool _ownsCropHealthRecordController;
@@ -108,11 +106,7 @@ class _KrishiSechAppState extends State<KrishiSechApp> {
     _aiChatController =
         widget.aiChatController ??
         AiChatController(
-          gateway: RemoteAiChatDataSource(
-            baseUrl: ApiConfig.baseUrl,
-            accessTokenProvider: ({bool forceRefresh = false}) =>
-                _authController.getAccessToken(forceRefresh: forceRefresh),
-          ),
+          repository: const LocalAiResponseRepository(),
           locationController: _locationController,
           weatherController: _weatherController,
         );
@@ -137,16 +131,25 @@ class _KrishiSechAppState extends State<KrishiSechApp> {
     _notificationController =
         widget.notificationController ??
         AppNotificationController(
-          AppNotificationRepositoryImpl(
-            RemoteAppNotificationDataSource(
-              baseUrl: ApiConfig.baseUrl,
-              accessTokenProvider: ({bool forceRefresh = false}) =>
-                  _authController.getAccessToken(forceRefresh: forceRefresh),
-            ),
+          LocalAppNotificationRepository(
+            seedDemoNotifications: AppEnvironment.developmentDemoLoginEnabled,
           ),
         );
     if (widget.notificationController == null) {
       _notificationController.load();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant KrishiSechApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.cropController != null &&
+        !identical(widget.cropController, oldWidget.cropController)) {
+      _cropController = widget.cropController!;
+    }
+    if (widget.cropTaskController != null &&
+        !identical(widget.cropTaskController, oldWidget.cropTaskController)) {
+      _cropTaskController = widget.cropTaskController!;
     }
   }
 
@@ -213,9 +216,6 @@ class _KrishiSechAppState extends State<KrishiSechApp> {
                             builder: (context, _) {
                               return MaterialApp(
                                 navigatorKey: AppRouter.navigatorKey,
-                                navigatorObservers: [
-                                  ?AnalyticsService.navigatorObserver,
-                                ],
                                 onGenerateTitle: (context) =>
                                     AppLocalizations.of(context).appTitle,
                                 debugShowCheckedModeBanner: false,

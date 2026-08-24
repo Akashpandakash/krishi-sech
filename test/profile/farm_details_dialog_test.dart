@@ -42,19 +42,45 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Farm details'));
+    final farmDetails = find.byKey(const Key('farm_details_tile'));
+    await tester.ensureVisible(farmDetails);
+    await tester.tap(farmDetails);
     await tester.pumpAndSettle();
 
+    expect(find.text('Select soil type'), findsOneWidget);
+    expect(find.text('Select crops'), findsOneWidget);
+    expect(find.text('Other'), findsNothing);
+
     final fields = find.byType(TextFormField);
-    expect(fields, findsNWidgets(8));
+    expect(fields, findsNWidgets(5));
     await tester.enterText(fields.at(0), 'Green Field Farm');
     await tester.enterText(fields.at(1), 'Small farmer');
     await tester.enterText(fields.at(2), '2.5');
-    await tester.enterText(fields.at(3), 'acre');
-    await tester.enterText(fields.at(4), 'loamy');
-    await tester.enterText(fields.at(5), 'canal');
-    await tester.enterText(fields.at(6), 'Paddy, Wheat');
-    await tester.enterText(fields.at(7), 'Kolkata district');
+    await tester.enterText(fields.at(3), 'canal');
+    await tester.enterText(fields.at(4), 'Kolkata district');
+
+    final unitSelector = find.byKey(const Key('farm_land_unit_selector'));
+    await tester.ensureVisible(unitSelector);
+    await tester.tap(unitSelector);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hectare').last);
+    await tester.pumpAndSettle();
+
+    final soilSelector = find.byKey(const Key('farm_soil_type_selector'));
+    await tester.ensureVisible(soilSelector);
+    await tester.tap(soilSelector);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Loamy').last);
+    await tester.pumpAndSettle();
+
+    final cropPicker = find.byKey(const Key('farm_main_crops_picker'));
+    await tester.ensureVisible(cropPicker);
+    await tester.tap(cropPicker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('farm_crop_paddy')));
+    await tester.tap(find.byKey(const Key('farm_crop_wheat')));
+    await tester.tap(find.byKey(const Key('farm_crop_picker_done')));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
@@ -62,14 +88,22 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(repository.farmSaveCount, 1);
     expect(profileController.farm?.farmName, 'Green Field Farm');
+    expect(profileController.farm?.landUnit, 'hectare');
+    expect(profileController.farm?.soilType, 'loamy');
+    expect(profileController.farm?.mainCrops, ['Paddy', 'Wheat']);
     expect(find.text('Green Field Farm'), findsWidgets);
 
-    await tester.tap(find.text('Farm details'));
+    await tester.ensureVisible(farmDetails);
+    await tester.tap(farmDetails);
     await tester.pumpAndSettle();
     expect(
       find.widgetWithText(TextFormField, 'Green Field Farm'),
       findsOneWidget,
     );
+    expect(find.text('Hectare'), findsOneWidget);
+    expect(find.text('Loamy'), findsOneWidget);
+    expect(find.text('Paddy'), findsOneWidget);
+    expect(find.text('Wheat'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();

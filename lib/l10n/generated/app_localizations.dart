@@ -611,7 +611,7 @@ abstract class AppLocalizations {
   /// No description provided for @mobileNumber.
   ///
   /// In en, this message translates to:
-  /// **'Mobile number'**
+  /// **'Mobile Number'**
   String get mobileNumber;
 
   /// No description provided for @enterMobileNumber.
@@ -685,6 +685,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications could not be loaded.'**
   String get notificationsLoadError;
+
+  /// No description provided for @notificationWeatherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain expected today'**
+  String get notificationWeatherTitle;
+
+  /// No description provided for @notificationWeatherMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain is likely this afternoon. Consider delaying irrigation.'**
+  String get notificationWeatherMessage;
+
+  /// No description provided for @notificationCropTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop task reminder'**
+  String get notificationCropTaskTitle;
+
+  /// No description provided for @notificationCropTaskMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect your paddy crop for pests today.'**
+  String get notificationCropTaskMessage;
+
+  /// No description provided for @notificationMarketTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Market price update'**
+  String get notificationMarketTitle;
+
+  /// No description provided for @notificationMarketMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheat prices have increased in the local mandi.'**
+  String get notificationMarketMessage;
 
   /// No description provided for @goodMorning.
   ///
@@ -1634,6 +1670,114 @@ abstract class AppLocalizations {
   /// **'Krishi AI is typing...'**
   String get aiTyping;
 
+  /// No description provided for @aiResponseGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Namaste! Tell me your crop name and what help you need today.'**
+  String get aiResponseGreeting;
+
+  /// No description provided for @aiResponseLanguageSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I can understand Bengali. You can ask your farming question in Bangla.'**
+  String get aiResponseLanguageSupport;
+
+  /// No description provided for @aiResponseCropProblemWheat.
+  ///
+  /// In en, this message translates to:
+  /// **'I can help with your wheat problem. Please tell me what you see, such as yellow leaves, spots, insects, weak growth, or drying.'**
+  String get aiResponseCropProblemWheat;
+
+  /// No description provided for @aiResponseCropProblemRice.
+  ///
+  /// In en, this message translates to:
+  /// **'I can help with your rice problem. Please describe whether you see yellow leaves, spots, insects, poor tillering, wilting, or drying.'**
+  String get aiResponseCropProblemRice;
+
+  /// No description provided for @aiResponseCropProblemGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'I can help diagnose the crop problem. Please tell me the crop name and whether you see yellow leaves, spots, insects, weak growth, wilting, or drying.'**
+  String get aiResponseCropProblemGeneral;
+
+  /// No description provided for @aiResponseIrrigationRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain is likely today, so delay irrigation and check soil moisture after the rain.'**
+  String get aiResponseIrrigationRain;
+
+  /// No description provided for @aiResponseIrrigationNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'No heavy rain is expected. Check soil moisture 5–7 cm deep and irrigate in the early morning if it feels dry.'**
+  String get aiResponseIrrigationNormal;
+
+  /// No description provided for @aiResponseRainExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain is likely today. Keep drainage channels clear and protect harvested produce and farm inputs.'**
+  String get aiResponseRainExpected;
+
+  /// No description provided for @aiResponseWeatherNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'No strong rain signal is available right now. Continue routine work, but check the latest weather before spraying.'**
+  String get aiResponseWeatherNormal;
+
+  /// No description provided for @aiResponseFertilizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer depends on the crop, growth stage and soil test. Avoid guessing doses; share those details or consult your local soil-testing centre.'**
+  String get aiResponseFertilizer;
+
+  /// No description provided for @aiResponsePests.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect both sides of affected leaves, isolate badly affected plants and use traps first. Identify the pest before applying any pesticide.'**
+  String get aiResponsePests;
+
+  /// No description provided for @aiResponseYellowLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow leaves can result from excess water, nitrogen deficiency, root damage or disease. Check soil moisture and whether yellowing starts on old or new leaves.'**
+  String get aiResponseYellowLeaves;
+
+  /// No description provided for @aiResponseCropDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for spots, wilting, fungal growth and affected stem areas. Avoid unnecessary spraying until the crop and symptoms are correctly identified.'**
+  String get aiResponseCropDisease;
+
+  /// No description provided for @aiResponseMarketPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Market prices change by crop, grade and mandi. Check the Market section and compare nearby mandis before deciding where to sell.'**
+  String get aiResponseMarketPrice;
+
+  /// No description provided for @aiResponseSowingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'The best sowing time depends on crop, variety, local rainfall and soil temperature. Tell me the crop and your area for a more useful recommendation.'**
+  String get aiResponseSowingTime;
+
+  /// No description provided for @aiResponseGovernmentSchemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheme eligibility varies by state and farmer category. Check your state agriculture portal or nearest agriculture office with Aadhaar, land and bank documents.'**
+  String get aiResponseGovernmentSchemes;
+
+  /// No description provided for @aiResponseAgriculturalExpert.
+  ///
+  /// In en, this message translates to:
+  /// **'For expert help, contact your nearest Krishi Vigyan Kendra, agriculture extension officer or state agriculture helpline.'**
+  String get aiResponseAgriculturalExpert;
+
+  /// No description provided for @aiResponseGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Please tell me the crop name and the problem you are seeing.'**
+  String get aiResponseGeneral;
+
   /// No description provided for @krishiMarket.
   ///
   /// In en, this message translates to:
@@ -1705,6 +1849,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Price unit: ₹ per {unit}'**
   String mandiPriceUnit(String unit);
+
+  /// No description provided for @mandiUpdatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated: {time}'**
+  String mandiUpdatedAt(String time);
+
+  /// No description provided for @mandiCachedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached price • Updated {time}'**
+  String mandiCachedAt(String time);
+
+  /// No description provided for @mandiReferenceRecordedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference price • Recorded {time}'**
+  String mandiReferenceRecordedAt(String time);
+
+  /// No description provided for @mandiFreshnessUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Price freshness is unavailable'**
+  String get mandiFreshnessUnavailable;
+
+  /// No description provided for @mandiReferenceNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference prices stored with this app. Current mandi prices are not verified.'**
+  String get mandiReferenceNotice;
+
+  /// No description provided for @mandiTrendNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Current price trend is not verified'**
+  String get mandiTrendNotVerified;
 
   /// No description provided for @trendUp.
   ///
@@ -1778,6 +1958,30 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get tools;
 
+  /// No description provided for @premiumWheatSeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium Wheat Seeds'**
+  String get premiumWheatSeeds;
+
+  /// No description provided for @organicFertilizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Organic Fertilizer'**
+  String get organicFertilizer;
+
+  /// No description provided for @gardenSprayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Garden Sprayer'**
+  String get gardenSprayer;
+
+  /// No description provided for @tomatoSeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomato Seeds'**
+  String get tomatoSeeds;
+
   /// No description provided for @pricePerBag.
   ///
   /// In en, this message translates to:
@@ -1802,6 +2006,12 @@ abstract class AppLocalizations {
   /// **'Description'**
   String get marketDescription;
 
+  /// No description provided for @marketAboutProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'About this product'**
+  String get marketAboutProduct;
+
   /// No description provided for @marketAvailability.
   ///
   /// In en, this message translates to:
@@ -1825,6 +2035,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Currently out of stock'**
   String get marketOutOfStock;
+
+  /// No description provided for @marketReferenceCatalogNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference catalog only. Inventory and purchasing are not confirmed live.'**
+  String get marketReferenceCatalogNotice;
+
+  /// No description provided for @marketReferenceQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog quantity: {quantity} (not live inventory)'**
+  String marketReferenceQuantity(int quantity);
+
+  /// No description provided for @marketReferenceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog lists this item as unavailable'**
+  String get marketReferenceUnavailable;
+
+  /// No description provided for @marketReviewPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Review purchase'**
+  String get marketReviewPurchase;
 
   /// No description provided for @marketBag.
   ///
@@ -1867,6 +2101,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checkout and payment are not available yet.'**
   String get marketCheckoutComingSoon;
+
+  /// No description provided for @marketPurchasingComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchasing coming soon'**
+  String get marketPurchasingComingSoon;
+
+  /// No description provided for @marketPurchaseQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get marketPurchaseQuantity;
+
+  /// No description provided for @marketQuantityValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity: {quantity}'**
+  String marketQuantityValue(int quantity);
+
+  /// No description provided for @marketPurchaseTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get marketPurchaseTotal;
+
+  /// No description provided for @marketPurchaseTotalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {total}'**
+  String marketPurchaseTotalValue(String total);
+
+  /// No description provided for @marketBuyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy Now'**
+  String get marketBuyNow;
+
+  /// No description provided for @marketCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout'**
+  String get marketCheckout;
+
+  /// No description provided for @marketDeliveryDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Details'**
+  String get marketDeliveryDetails;
+
+  /// No description provided for @marketDeliveryAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Address'**
+  String get marketDeliveryAddress;
+
+  /// No description provided for @marketVillageLocality.
+  ///
+  /// In en, this message translates to:
+  /// **'Village / Locality'**
+  String get marketVillageLocality;
+
+  /// No description provided for @marketPinCode.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN Code'**
+  String get marketPinCode;
+
+  /// No description provided for @marketFulfillmentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Fulfillment Method'**
+  String get marketFulfillmentMethod;
+
+  /// No description provided for @marketDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get marketDelivery;
+
+  /// No description provided for @marketPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup'**
+  String get marketPickup;
+
+  /// No description provided for @marketFulfillmentNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Fulfillment will be confirmed when logistics integration is available.'**
+  String get marketFulfillmentNotice;
+
+  /// No description provided for @marketOrderSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Summary'**
+  String get marketOrderSummary;
+
+  /// No description provided for @marketItemSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Item subtotal'**
+  String get marketItemSubtotal;
+
+  /// No description provided for @marketNotCalculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not calculated'**
+  String get marketNotCalculated;
+
+  /// No description provided for @marketReviewOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Order'**
+  String get marketReviewOrder;
+
+  /// No description provided for @marketProductAndSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Product and Seller'**
+  String get marketProductAndSeller;
+
+  /// No description provided for @marketPricePerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per unit'**
+  String get marketPricePerUnit;
+
+  /// No description provided for @marketChangeQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Quantity'**
+  String get marketChangeQuantity;
+
+  /// No description provided for @marketEditDeliveryDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get marketEditDeliveryDetails;
+
+  /// No description provided for @marketContinueToPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to Payment'**
+  String get marketContinueToPayment;
+
+  /// No description provided for @marketPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get marketPayment;
+
+  /// No description provided for @marketPaymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Method'**
+  String get marketPaymentMethod;
+
+  /// No description provided for @marketUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get marketUpi;
+
+  /// No description provided for @marketCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get marketCard;
+
+  /// No description provided for @marketCashOnDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash on Delivery'**
+  String get marketCashOnDelivery;
+
+  /// No description provided for @marketComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get marketComingSoon;
+
+  /// No description provided for @marketPaymentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment integration is not available yet. No payment or order will be created.'**
+  String get marketPaymentUnavailable;
+
+  /// No description provided for @marketPaymentSetupRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Setup Required'**
+  String get marketPaymentSetupRequired;
+
+  /// No description provided for @premiumWheatSeedsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean, high-quality wheat seed suitable for timely sowing and dependable field establishment.'**
+  String get premiumWheatSeedsDescription;
+
+  /// No description provided for @organicFertilizerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Organic soil conditioner that supports soil structure and gradual nutrient availability.'**
+  String get organicFertilizerDescription;
+
+  /// No description provided for @gardenSprayerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Durable hand-operated sprayer for careful application of water and approved crop treatments.'**
+  String get gardenSprayerDescription;
+
+  /// No description provided for @tomatoSeedsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected tomato seeds suitable for kitchen gardens and small vegetable plots.'**
+  String get tomatoSeedsDescription;
 
   /// No description provided for @profile.
   ///
@@ -2021,7 +2471,7 @@ abstract class AppLocalizations {
   /// No description provided for @submitReport.
   ///
   /// In en, this message translates to:
-  /// **'Submit report'**
+  /// **'Save report on this device'**
   String get submitReport;
 
   /// No description provided for @reportSubmittedSuccessfully.
@@ -2045,7 +2495,7 @@ abstract class AppLocalizations {
   /// No description provided for @noSupportReports.
   ///
   /// In en, this message translates to:
-  /// **'No demo reports submitted yet.'**
+  /// **'No reports saved on this device yet.'**
   String get noSupportReports;
 
   /// No description provided for @supportReportsSaved.
@@ -2077,6 +2527,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This development build provides farming information and demo services. Verify critical farming decisions with a qualified local expert.'**
   String get termsConditionsSummary;
+
+  /// No description provided for @supportContactNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Official support contact details have not been configured.'**
+  String get supportContactNotConfigured;
+
+  /// No description provided for @supportReportLocalOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports are saved only on this device. No support request is sent.'**
+  String get supportReportLocalOnlyNotice;
+
+  /// No description provided for @releaseContentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Release content required'**
+  String get releaseContentRequired;
+
+  /// No description provided for @privacyPolicyContentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'An approved production Privacy Policy has not been provided in this app.'**
+  String get privacyPolicyContentRequired;
+
+  /// No description provided for @termsContentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved production Terms and Conditions have not been provided in this app.'**
+  String get termsContentRequired;
 
   /// No description provided for @appVersion.
   ///
@@ -3336,6 +3816,78 @@ abstract class AppLocalizations {
   /// **'Check now'**
   String get smartNeedsAttention;
 
+  /// No description provided for @smartRecommendationDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendation Details'**
+  String get smartRecommendationDetails;
+
+  /// No description provided for @smartCurrentRecommendation.
+  ///
+  /// In en, this message translates to:
+  /// **'Current recommendation'**
+  String get smartCurrentRecommendation;
+
+  /// No description provided for @smartRecommendationQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get smartRecommendationQuantity;
+
+  /// No description provided for @smartRecommendationTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended timing'**
+  String get smartRecommendationTiming;
+
+  /// No description provided for @smartRecommendationConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendation confidence'**
+  String get smartRecommendationConfidence;
+
+  /// No description provided for @smartCropContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop context'**
+  String get smartCropContext;
+
+  /// No description provided for @smartWeatherContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather context'**
+  String get smartWeatherContext;
+
+  /// No description provided for @smartTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get smartTemperature;
+
+  /// No description provided for @smartSavedRecommendationSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved recommendation — available offline'**
+  String get smartSavedRecommendationSource;
+
+  /// No description provided for @smartCurrentRecommendationSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Current recommendation data'**
+  String get smartCurrentRecommendationSource;
+
+  /// No description provided for @smartDiseaseRiskNotDiagnosis.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a risk indicator, not a confirmed disease diagnosis. Check the crop carefully before taking treatment action.'**
+  String get smartDiseaseRiskNotDiagnosis;
+
+  /// No description provided for @smartRecommendationUnavailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No recommendation data is available right now. Return to Home and retry when your connection is available.'**
+  String get smartRecommendationUnavailableMessage;
+
   /// No description provided for @save.
   ///
   /// In en, this message translates to:
@@ -3387,8 +3939,20 @@ abstract class AppLocalizations {
   /// No description provided for @mainCrops.
   ///
   /// In en, this message translates to:
-  /// **'Main crops (comma separated)'**
+  /// **'Main Crops'**
   String get mainCrops;
+
+  /// No description provided for @selectCrops.
+  ///
+  /// In en, this message translates to:
+  /// **'Select crops'**
+  String get selectCrops;
+
+  /// No description provided for @selectSoilType.
+  ///
+  /// In en, this message translates to:
+  /// **'Select soil type'**
+  String get selectSoilType;
 
   /// No description provided for @coarseLocationOptional.
   ///
@@ -3420,101 +3984,935 @@ abstract class AppLocalizations {
   /// **'Farmer'**
   String get farmer;
 
-  /// Google sign-in button on the login screen
+  /// No description provided for @marketSell.
   ///
   /// In en, this message translates to:
-  /// **'Continue with Google'**
-  String get signInWithGoogle;
+  /// **'Sell'**
+  String get marketSell;
 
-  /// Divider between phone and Google sign-in
+  /// No description provided for @sellYourProduce.
   ///
   /// In en, this message translates to:
-  /// **'or'**
-  String get orLabel;
+  /// **'Sell Your Produce'**
+  String get sellYourProduce;
 
-  /// Shown when Google sign-in cannot complete
+  /// No description provided for @sellReachBuyers.
   ///
   /// In en, this message translates to:
-  /// **'Google sign-in failed. Please try again.'**
-  String get googleSignInFailed;
+  /// **'Reach verified buyers and wholesalers directly.'**
+  String get sellReachBuyers;
 
-  /// No description provided for @marketKilogram.
+  /// No description provided for @sellAProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell a Product'**
+  String get sellAProduct;
+
+  /// No description provided for @sellMyListings.
+  ///
+  /// In en, this message translates to:
+  /// **'My Listings'**
+  String get sellMyListings;
+
+  /// No description provided for @sellPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get sellPending;
+
+  /// No description provided for @sellLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get sellLive;
+
+  /// No description provided for @sellSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get sellSold;
+
+  /// No description provided for @sellNoListings.
+  ///
+  /// In en, this message translates to:
+  /// **'No products listed yet.'**
+  String get sellNoListings;
+
+  /// No description provided for @sellEmptyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'List your farm produce and connect with buyers.'**
+  String get sellEmptyHelp;
+
+  /// No description provided for @sellListingsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Listings are temporarily unavailable.'**
+  String get sellListingsUnavailable;
+
+  /// No description provided for @sellProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell Product'**
+  String get sellProduct;
+
+  /// No description provided for @sellSelectCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Crop'**
+  String get sellSelectCrop;
+
+  /// No description provided for @sellProductPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Product Photos'**
+  String get sellProductPhotos;
+
+  /// No description provided for @sellPhotoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo could not be selected. Please try again.'**
+  String get sellPhotoUnavailable;
+
+  /// No description provided for @sellAvailableQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Available Quantity'**
+  String get sellAvailableQuantity;
+
+  /// No description provided for @sellSellingDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling Details'**
+  String get sellSellingDetails;
+
+  /// No description provided for @sellPerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Per unit'**
+  String get sellPerUnit;
+
+  /// No description provided for @sellPhotoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added'**
+  String get sellPhotoAdded;
+
+  /// No description provided for @sellReplacePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get sellReplacePhoto;
+
+  /// No description provided for @sellRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get sellRemovePhoto;
+
+  /// No description provided for @sellQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get sellQuantity;
+
+  /// No description provided for @sellUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get sellUnit;
+
+  /// No description provided for @sellAskingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Asking Price'**
+  String get sellAskingPrice;
+
+  /// No description provided for @sellPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get sellPrice;
+
+  /// No description provided for @sellQualityOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality / Grade (Optional)'**
+  String get sellQualityOptional;
+
+  /// No description provided for @sellQualityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Premium, freshly harvested'**
+  String get sellQualityHint;
+
+  /// No description provided for @sellAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability'**
+  String get sellAvailability;
+
+  /// No description provided for @sellAvailableNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Available Now'**
+  String get sellAvailableNow;
+
+  /// No description provided for @sellAvailableFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Available From'**
+  String get sellAvailableFrom;
+
+  /// No description provided for @sellAvailableFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from {date}'**
+  String sellAvailableFromDate(String date);
+
+  /// No description provided for @sellCollectionLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection Location'**
+  String get sellCollectionLocation;
+
+  /// No description provided for @sellLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Village, farm or collection point'**
+  String get sellLocationHint;
+
+  /// No description provided for @sellNotesOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Product Details / Notes (Optional)'**
+  String get sellNotesOptional;
+
+  /// No description provided for @sellNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Freshness, packaging or harvest details'**
+  String get sellNotesHint;
+
+  /// No description provided for @sellSubmitForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for Review'**
+  String get sellSubmitForReview;
+
+  /// No description provided for @sellUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Review'**
+  String get sellUnderReview;
+
+  /// No description provided for @sellCropRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a crop.'**
+  String get sellCropRequired;
+
+  /// No description provided for @sellDateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select an availability date.'**
+  String get sellDateRequired;
+
+  /// No description provided for @sellPositiveNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value greater than zero.'**
+  String get sellPositiveNumber;
+
+  /// No description provided for @sellSubmitError.
+  ///
+  /// In en, this message translates to:
+  /// **'The listing could not be saved. Please retry.'**
+  String get sellSubmitError;
+
+  /// No description provided for @sellUnitKg.
   ///
   /// In en, this message translates to:
   /// **'kg'**
-  String get marketKilogram;
+  String get sellUnitKg;
 
-  /// No description provided for @marketLitre.
+  /// No description provided for @sellUnitQuintal.
   ///
   /// In en, this message translates to:
-  /// **'litre'**
-  String get marketLitre;
+  /// **'quintal'**
+  String get sellUnitQuintal;
 
-  /// No description provided for @marketOffline.
+  /// No description provided for @sellUnitTon.
   ///
   /// In en, this message translates to:
-  /// **'You are offline. Connect to the internet to see the market.'**
-  String get marketOffline;
+  /// **'ton'**
+  String get sellUnitTon;
 
-  /// No description provided for @marketCatalogueEmpty.
+  /// No description provided for @sellListingDetails.
   ///
   /// In en, this message translates to:
-  /// **'No products have been listed yet. Please check back soon.'**
-  String get marketCatalogueEmpty;
+  /// **'Listing Details'**
+  String get sellListingDetails;
 
-  /// No description provided for @mandiOffline.
+  /// No description provided for @sellListingNotFound.
   ///
   /// In en, this message translates to:
-  /// **'You are offline. Connect to the internet to see mandi prices.'**
-  String get mandiOffline;
+  /// **'Listing not found.'**
+  String get sellListingNotFound;
 
-  /// No description provided for @mandiUnavailable.
+  /// No description provided for @editListing.
   ///
   /// In en, this message translates to:
-  /// **'Live mandi prices are unavailable right now. Please try again later.'**
-  String get mandiUnavailable;
+  /// **'Edit Listing'**
+  String get editListing;
 
-  /// No description provided for @mandiLocationMissing.
+  /// No description provided for @deleteListing.
   ///
   /// In en, this message translates to:
-  /// **'Set your farm location to see mandi prices from your state.'**
-  String get mandiLocationMissing;
+  /// **'Delete Listing'**
+  String get deleteListing;
 
-  /// No description provided for @noMandiPricesPublished.
+  /// No description provided for @sellDeleteConfirmation.
   ///
   /// In en, this message translates to:
-  /// **'No mandi prices have been published for your state today.'**
-  String get noMandiPricesPublished;
+  /// **'Delete this local listing?'**
+  String get sellDeleteConfirmation;
 
-  /// No description provided for @aiResponseUnavailable.
+  /// No description provided for @farmerProduce.
   ///
   /// In en, this message translates to:
-  /// **'The assistant could not answer just now. Please try again.'**
-  String get aiResponseUnavailable;
+  /// **'Farmer Produce'**
+  String get farmerProduce;
 
-  /// No description provided for @mandiArrivalDate.
+  /// No description provided for @agriSupplies.
   ///
   /// In en, this message translates to:
-  /// **'Price date: {date}'**
-  String mandiArrivalDate(String date);
+  /// **'Agri Supplies'**
+  String get agriSupplies;
 
-  /// No description provided for @consultExpertGuidance.
+  /// No description provided for @farmerProduceHeroTitle.
   ///
   /// In en, this message translates to:
-  /// **'For expert help, contact your nearest Krishi Vigyan Kendra, agriculture extension officer or state agriculture helpline.'**
-  String get consultExpertGuidance;
+  /// **'Fresh From Farmers'**
+  String get farmerProduceHeroTitle;
 
-  /// No description provided for @mandiPartialList.
+  /// No description provided for @farmerProduceHeroSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Showing {count} prices entered by our team. The live mandi feed is unavailable, so this is not the full market today.'**
-  String mandiPartialList(int count);
+  /// **'Discover farm produce available directly from growers.'**
+  String get farmerProduceHeroSubtitle;
 
-  /// No description provided for @mandiPartialListShort.
+  /// No description provided for @searchFarmerProduce.
   ///
   /// In en, this message translates to:
-  /// **'Partial list — the live mandi feed is unavailable.'**
-  String get mandiPartialListShort;
+  /// **'Search crops or produce'**
+  String get searchFarmerProduce;
+
+  /// No description provided for @farmerProduceLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer produce could not be loaded.'**
+  String get farmerProduceLoadError;
+
+  /// No description provided for @noFarmerProduce.
+  ///
+  /// In en, this message translates to:
+  /// **'No farmer produce available yet.'**
+  String get noFarmerProduce;
+
+  /// No description provided for @approvedListingsAppearHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved farmer listings will appear here.'**
+  String get approvedListingsAppearHere;
+
+  /// No description provided for @noFarmerProduceMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No farmer produce matches these filters.'**
+  String get noFarmerProduceMatches;
+
+  /// No description provided for @produceQuantityAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} {unit} available'**
+  String produceQuantityAvailable(String quantity, String unit);
+
+  /// No description provided for @farmerProduceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce Details'**
+  String get farmerProduceDetails;
+
+  /// No description provided for @purchaseComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact and purchase options are coming soon. No order has been placed.'**
+  String get purchaseComingSoon;
+
+  /// No description provided for @farmerProduceCropFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get farmerProduceCropFilter;
+
+  /// No description provided for @farmerProduceLocationFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get farmerProduceLocationFilter;
+
+  /// No description provided for @farmerProduceAvailabilityFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability'**
+  String get farmerProduceAvailabilityFilter;
+
+  /// No description provided for @wholesaleProduce.
+  ///
+  /// In en, this message translates to:
+  /// **'Wholesale Produce'**
+  String get wholesaleProduce;
+
+  /// No description provided for @produceListingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This produce listing is not available for purchase requests.'**
+  String get produceListingUnavailable;
+
+  /// No description provided for @requestQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Required Quantity'**
+  String get requestQuantity;
+
+  /// No description provided for @estimatedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated Value'**
+  String get estimatedValue;
+
+  /// No description provided for @estimatedValueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate only. Final price and terms are agreed directly with the farmer.'**
+  String get estimatedValueNote;
+
+  /// No description provided for @decreaseQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease quantity'**
+  String get decreaseQuantity;
+
+  /// No description provided for @increaseQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase quantity'**
+  String get increaseQuantity;
+
+  /// No description provided for @sendPurchaseRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Purchase Request'**
+  String get sendPurchaseRequest;
+
+  /// No description provided for @purchaseRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Request'**
+  String get purchaseRequest;
+
+  /// No description provided for @purchaseRequestSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your wholesale requirement with the farmer.'**
+  String get purchaseRequestSubtitle;
+
+  /// No description provided for @buyerDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer Details'**
+  String get buyerDetails;
+
+  /// No description provided for @buyerBusinessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer / Business Name'**
+  String get buyerBusinessName;
+
+  /// No description provided for @contactPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Person'**
+  String get contactPerson;
+
+  /// No description provided for @businessFirmOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Business / Firm (Optional)'**
+  String get businessFirmOptional;
+
+  /// No description provided for @fulfillmentPreference.
+  ///
+  /// In en, this message translates to:
+  /// **'Fulfillment Preference'**
+  String get fulfillmentPreference;
+
+  /// No description provided for @pickupFromFarmer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup from Farmer'**
+  String get pickupFromFarmer;
+
+  /// No description provided for @requestDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Delivery'**
+  String get requestDelivery;
+
+  /// No description provided for @deliverySetupWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery setup is not available yet. This preference will only be included in the request preview.'**
+  String get deliverySetupWarning;
+
+  /// No description provided for @buyerLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer Location'**
+  String get buyerLocation;
+
+  /// No description provided for @locality.
+  ///
+  /// In en, this message translates to:
+  /// **'Locality'**
+  String get locality;
+
+  /// No description provided for @pinCode.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN Code'**
+  String get pinCode;
+
+  /// No description provided for @messageOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Message to Farmer (Optional)'**
+  String get messageOptional;
+
+  /// No description provided for @messageToFarmerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add quality, timing, or collection requirements'**
+  String get messageToFarmerHint;
+
+  /// No description provided for @reviewRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Request'**
+  String get reviewRequest;
+
+  /// No description provided for @reviewPurchaseRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Purchase Request'**
+  String get reviewPurchaseRequest;
+
+  /// No description provided for @produceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce Summary'**
+  String get produceSummary;
+
+  /// No description provided for @quantityAndEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity & Estimate'**
+  String get quantityAndEstimate;
+
+  /// No description provided for @editQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Quantity'**
+  String get editQuantity;
+
+  /// No description provided for @editBuyerDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Buyer Details'**
+  String get editBuyerDetails;
+
+  /// No description provided for @editFulfillment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Fulfillment'**
+  String get editFulfillment;
+
+  /// No description provided for @buyerInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer Information'**
+  String get buyerInformation;
+
+  /// No description provided for @requestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Note'**
+  String get requestNote;
+
+  /// No description provided for @preparePurchaseRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare Purchase Request'**
+  String get preparePurchaseRequest;
+
+  /// No description provided for @purchaseRequestReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Request Ready'**
+  String get purchaseRequestReady;
+
+  /// No description provided for @purchaseRequestReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wholesale request details are ready to send.'**
+  String get purchaseRequestReadyMessage;
+
+  /// No description provided for @farmerResponsePending.
+  ///
+  /// In en, this message translates to:
+  /// **'No request has been sent yet. Farmer acceptance, stock confirmation, price negotiation, delivery, and payment are not confirmed.'**
+  String get farmerResponsePending;
+
+  /// No description provided for @submissionSetupRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission Setup Required'**
+  String get submissionSetupRequired;
+
+  /// No description provided for @validMobileRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-digit mobile number.'**
+  String get validMobileRequired;
+
+  /// No description provided for @validPinRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 6-digit PIN code.'**
+  String get validPinRequired;
+
+  /// No description provided for @quantityMustBePositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity must be greater than zero.'**
+  String get quantityMustBePositive;
+
+  /// No description provided for @quantityExceedsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity cannot exceed {quantity} {unit}.'**
+  String quantityExceedsAvailable(String quantity, String unit);
+
+  /// No description provided for @notAnOrderNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a purchase-request preview, not an order or payment.'**
+  String get notAnOrderNotice;
+
+  /// No description provided for @expertSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Expert Support'**
+  String get expertSupport;
+
+  /// No description provided for @expertSupportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get guidance for crop health problems that need expert attention.'**
+  String get expertSupportSubtitle;
+
+  /// No description provided for @cropHealthSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Health Support'**
+  String get cropHealthSupport;
+
+  /// No description provided for @detectedIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected issue'**
+  String get detectedIssue;
+
+  /// No description provided for @riskLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk level'**
+  String get riskLevel;
+
+  /// No description provided for @expertSupportNoContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop scan details are not available. You can still describe the problem for review.'**
+  String get expertSupportNoContext;
+
+  /// No description provided for @howWouldYouLikeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How would you like to get help?'**
+  String get howWouldYouLikeHelp;
+
+  /// No description provided for @askAnExpert.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask an Expert'**
+  String get askAnExpert;
+
+  /// No description provided for @askAnExpertDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your crop issue with an agriculture expert.'**
+  String get askAnExpertDescription;
+
+  /// No description provided for @scheduleConsultation.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule Consultation'**
+  String get scheduleConsultation;
+
+  /// No description provided for @scheduleConsultationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a convenient time for expert guidance.'**
+  String get scheduleConsultationDescription;
+
+  /// No description provided for @callSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Call Support'**
+  String get callSupport;
+
+  /// No description provided for @callSupportDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak with agriculture support when calling is available.'**
+  String get callSupportDescription;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get comingSoon;
+
+  /// No description provided for @prepareSupportRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare Support Request'**
+  String get prepareSupportRequest;
+
+  /// No description provided for @problemDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem Description'**
+  String get problemDescription;
+
+  /// No description provided for @problemDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what you are seeing in your crop...'**
+  String get problemDescriptionHint;
+
+  /// No description provided for @problemDescriptionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please describe the crop problem.'**
+  String get problemDescriptionRequired;
+
+  /// No description provided for @preferredLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred Language'**
+  String get preferredLanguage;
+
+  /// No description provided for @addPhotoOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Photo (Optional)'**
+  String get addPhotoOptional;
+
+  /// No description provided for @changePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Another Photo'**
+  String get changePhoto;
+
+  /// No description provided for @photoCouldNotBeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo could not be added. Please try again.'**
+  String get photoCouldNotBeAdded;
+
+  /// No description provided for @reviewSupportRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Support Request'**
+  String get reviewSupportRequest;
+
+  /// No description provided for @requestDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Details'**
+  String get requestDetails;
+
+  /// No description provided for @attachedPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Attached Photo'**
+  String get attachedPhoto;
+
+  /// No description provided for @expertServiceNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expert support service is not connected yet. No request will be submitted.'**
+  String get expertServiceNotConnected;
+
+  /// No description provided for @supportSetupRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Support Setup Required'**
+  String get supportSetupRequired;
+
+  /// No description provided for @previewExpertSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview Expert Support'**
+  String get previewExpertSupport;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile'**
+  String get editProfile;
+
+  /// No description provided for @profileCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile Completion'**
+  String get profileCompletion;
+
+  /// No description provided for @profileCompletePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% complete'**
+  String profileCompletePercent(int percent);
+
+  /// No description provided for @myFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'My Farm'**
+  String get myFarm;
+
+  /// No description provided for @farmProfileNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm profile not added'**
+  String get farmProfileNotAdded;
+
+  /// No description provided for @farmProfileNotAddedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your farm details to keep your farming information together.'**
+  String get farmProfileNotAddedDescription;
+
+  /// No description provided for @activeCropsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active crops'**
+  String activeCropsCount(int count);
+
+  /// No description provided for @myActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'My Activity'**
+  String get myActivity;
+
+  /// No description provided for @marketActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Market Activity'**
+  String get marketActivity;
+
+  /// No description provided for @quickActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Actions'**
+  String get quickActions;
+
+  /// No description provided for @accountPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & Preferences'**
+  String get accountPreferences;
+
+  /// No description provided for @myListings.
+  ///
+  /// In en, this message translates to:
+  /// **'My Listings'**
+  String get myListings;
+
+  /// No description provided for @pendingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Review'**
+  String get pendingReview;
+
+  /// No description provided for @liveListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Listings'**
+  String get liveListings;
+
+  /// No description provided for @sold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get sold;
+
+  /// No description provided for @farmLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm Location'**
+  String get farmLocation;
+
+  /// No description provided for @addLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addLabel;
+
+  /// No description provided for @editLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editLabel;
+
+  /// No description provided for @aiOfflineGuidanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline guidance'**
+  String get aiOfflineGuidanceLabel;
+
+  /// No description provided for @aiUnknownSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Guidance source unavailable'**
+  String get aiUnknownSourceLabel;
+
+  /// No description provided for @aiServiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Live AI is unavailable right now. You can retry.'**
+  String get aiServiceUnavailable;
 }
 
 class _AppLocalizationsDelegate

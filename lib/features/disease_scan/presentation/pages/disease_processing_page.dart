@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:krishi_sech/app/router/app_routes.dart';
+import 'package:krishi_sech/core/config/app_environment.dart';
 import 'package:krishi_sech/core/localization/app_language.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
 import 'package:krishi_sech/features/disease_scan/domain/models/disease_scan_request.dart';
@@ -15,6 +16,7 @@ import 'package:krishi_sech/features/disease_scan/domain/repositories/disease_sc
 import 'package:krishi_sech/features/disease_scan/presentation/controllers/disease_scan_controller.dart';
 import 'package:krishi_sech/features/disease_scan/presentation/pages/disease_result_page.dart';
 import 'package:krishi_sech/features/disease_scan/presentation/pages/disease_scan_page.dart';
+import 'package:krishi_sech/features/disease_scan/presentation/expert_support/expert_support_models.dart';
 import 'package:krishi_sech/features/my_crop/domain/entities/crop_health_record.dart';
 import 'package:krishi_sech/features/my_crop/presentation/crop_health_record_scope.dart';
 import 'package:krishi_sech/features/my_crop/presentation/crop_scope.dart';
@@ -38,6 +40,8 @@ class DiseaseProcessingPage extends StatefulWidget {
 }
 
 class _DiseaseProcessingPageState extends State<DiseaseProcessingPage> {
+  static const _demoScanRequested = bool.fromEnvironment('DISEASE_SCAN_DEMO');
+
   DiseaseScanController? _controller;
   bool _started = false;
   bool _completing = false;
@@ -92,6 +96,16 @@ class _DiseaseProcessingPageState extends State<DiseaseProcessingPage> {
     );
   }
 
+  void _openExpertSupportPreview() {
+    Navigator.of(context).pushNamed(
+      AppRoutes.diseaseExpertSupport,
+      arguments: const ExpertSupportContext(
+        cropName: 'Mustard (Demo)',
+        issue: 'Demo scan context',
+      ),
+    );
+  }
+
   void _handleState() {
     if (!mounted) return;
     final state = _controller!.state;
@@ -112,23 +126,40 @@ class _DiseaseProcessingPageState extends State<DiseaseProcessingPage> {
   ) async {
     final cropId = widget.arguments.cropId;
     final now = DateTime.now();
-    await CropHealthRecordScope.of(context).addRecord(
-      CropHealthRecord(
-        id: result.scanId,
-        cropId: cropId ?? 'unassigned',
-        type: CropHealthRecordType.scan,
-        title: result.possibleDisease,
-        details:
-            '${result.cropName} • ${result.severity} • '
-            '${(result.confidence * 100).round()}% • '
-            '${result.visibleSymptoms.join('; ')} • '
-            '${result.recommendedActions.join('; ')}',
-        photoPath: widget.arguments.imagePath,
-        occurredAt: result.createdAt,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
+    try {
+      await CropHealthRecordScope.of(context)
+          .addRecord(
+            CropHealthRecord(
+              id: result.scanId,
+              cropId: cropId ?? 'unassigned',
+              type: CropHealthRecordType.scan,
+              title: result.possibleDisease,
+              details:
+                  '${result.cropName} • ${result.severity} • '
+                  '${(result.confidence * 100).round()}% • '
+                  '${result.visibleSymptoms.join('; ')} • '
+                  '${result.recommendedActions.join('; ')}',
+              photoPath: widget.arguments.imagePath,
+              occurredAt: result.createdAt,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          )
+          .timeout(const Duration(seconds: 5));
+    } on TimeoutException {
+      if (kDebugMode) {
+        debugPrint(
+          '[AI Vision] health record save exceeded 5 seconds; opening result',
+        );
+      }
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          '[AI Vision] health record save failed; opening result '
+          'error=${error.runtimeType}',
+        );
+      }
+    }
     if (!mounted) return;
     if (kDebugMode) {
       debugPrint('[AI Vision] ✓ step=11 result screen opened');
@@ -140,6 +171,12 @@ class _DiseaseProcessingPageState extends State<DiseaseProcessingPage> {
         cropId: cropId,
         result: result,
         isLowConfidence: state is DiseaseScanLowConfidence,
+        provenance:
+            widget.repository == null && kDebugMode && _demoScanRequested
+            ? DiseaseResultProvenance.demo
+            : widget.repository == null
+            ? DiseaseResultProvenance.nonDemo
+            : DiseaseResultProvenance.unknown,
       ),
     );
   }
@@ -177,6 +214,10 @@ class _DiseaseProcessingPageState extends State<DiseaseProcessingPage> {
                 builder: (context, _) => _ProcessingStateContent(
                   state: _controller!.state,
                   onRetry: _scan,
+                  onPreviewExpertSupport:
+                      AppEnvironment.diseaseExpertPreviewEnabled
+                      ? _openExpertSupportPreview
+                      : null,
                 ),
               ),
             ),
@@ -188,10 +229,15 @@ class _DiseaseProcessingPageState extends State<DiseaseProcessingPage> {
 }
 
 class _ProcessingStateContent extends StatelessWidget {
-  const _ProcessingStateContent({required this.state, required this.onRetry});
+  const _ProcessingStateContent({
+    required this.state,
+    required this.onRetry,
+    this.onPreviewExpertSupport,
+  });
 
   final DiseaseScanState state;
   final VoidCallback onRetry;
+  final VoidCallback? onPreviewExpertSupport;
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +262,15 @@ class _ProcessingStateContent extends StatelessWidget {
                 icon: const Icon(Icons.refresh),
                 label: Text(context.l10n.retry),
               ),
+              if (onPreviewExpertSupport != null) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('preview_expert_support'),
+                  onPressed: onPreviewExpertSupport,
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: Text(context.l10n.previewExpertSupport),
+                ),
+              ],
             ],
           ),
         ),
@@ -254,8 +309,7 @@ class _ProcessingStateContent extends StatelessWidget {
 
   String _errorMessage(BuildContext context, Object cause) => switch (cause) {
     DiseaseScanOfflineFailure() => context.l10n.diseaseScanOffline,
-    DiseaseScanTimeoutFailure(:final message) =>
-      kDebugMode && message != null ? message : context.l10n.diseaseScanTimeout,
+    DiseaseScanTimeoutFailure() => context.l10n.diseaseScanServerError,
     DiseaseScanInvalidResponseFailure() =>
       context.l10n.diseaseScanInvalidResponse,
     DiseaseScanInvalidImageFailure(:final message) =>

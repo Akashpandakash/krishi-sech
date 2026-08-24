@@ -1,8 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:krishi_sech/app/theme/app_colors.dart';
+import 'package:krishi_sech/app/theme/app_motion.dart';
 import 'package:krishi_sech/features/my_crop/domain/entities/crop.dart';
 import 'package:krishi_sech/features/my_crop/presentation/crop_labels.dart';
+import 'package:krishi_sech/features/my_crop/presentation/crop_asset.dart';
 import 'package:krishi_sech/features/my_crop/presentation/crop_scope.dart';
 import 'package:krishi_sech/l10n/l10n.dart';
 import 'package:krishi_sech/shared/presentation/widgets/responsive_content.dart';
@@ -38,6 +41,7 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
   CropHealth _health = CropHealth.healthy;
   bool _initialized = false;
   bool _saving = false;
+  bool _moreDetailsExpanded = false;
   late final String _createRequestId = widget.cropId ?? _uuidV4();
 
   @override
@@ -56,6 +60,7 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
     _soilType = crop?.soilType ?? SoilType.other;
     _plantingMethod = crop?.plantingMethod ?? PlantingMethod.other;
     _health = crop?.health ?? CropHealth.healthy;
+    _moreDetailsExpanded = crop != null;
     _varietyController = TextEditingController(text: crop?.variety);
     _customNameController = TextEditingController(text: crop?.customName);
     _areaController = TextEditingController(
@@ -198,9 +203,17 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
   Widget build(BuildContext context) {
     if (!_initialized) return const SizedBox.shrink();
     return Scaffold(
+      backgroundColor: const Color(0xFFF7FBF7),
       appBar: AppBar(
-        title: Text(
-          widget.cropId == null ? context.l10n.addCrop : context.l10n.editCrop,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        leading: AppPressable(
+          haptic: AppPressableHaptic.selection,
+          child: IconButton(
+            key: const Key('add_crop_back_button'),
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
         ),
       ),
       body: SafeArea(
@@ -217,35 +230,86 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
               child: Form(
                 key: _formKey,
                 child: ResponsiveContent(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      DropdownButtonFormField<CropKind>(
+                      _PageHeader(isEditing: widget.cropId != null),
+                      const SizedBox(height: 20),
+                      _SectionHeading(
+                        icon: Icons.grass_rounded,
+                        label: _selectCropLabel(context),
+                      ),
+                      const SizedBox(height: 10),
+                      FormField<CropKind>(
                         key: const Key('crop_name_field'),
-                        isExpanded: true,
                         initialValue: _kind,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.cropName,
-                        ),
-                        items: CropKind.values
-                            .map(
-                              (kind) => DropdownMenuItem(
-                                value: kind,
-                                child: Text(cropKindOptionLabel(context, kind)),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) => setState(() => _kind = value),
                         validator: (value) => value == null
                             ? context.l10n.cropNameRequired
                             : null,
+                        builder: (field) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final columns = constraints.maxWidth >= 430
+                                    ? 3
+                                    : 2;
+                                return GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: CropKind.values.length,
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: columns,
+                                        crossAxisSpacing: 9,
+                                        mainAxisSpacing: 9,
+                                        childAspectRatio: columns == 3
+                                            ? 1.6
+                                            : 2.05,
+                                      ),
+                                  itemBuilder: (context, index) {
+                                    final kind = CropKind.values[index];
+                                    return _CropOption(
+                                      kind: kind,
+                                      selected: _kind == kind,
+                                      onTap: () {
+                                        setState(() => _kind = kind);
+                                        field.didChange(kind);
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                            if (field.errorText != null) ...[
+                              const SizedBox(height: 7),
+                              Text(
+                                field.errorText!,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(height: 16),
+                      _SectionHeading(
+                        icon: Icons.edit_note_rounded,
+                        label: _basicDetailsLabel(context),
+                      ),
+                      const SizedBox(height: 10),
                       if (_kind == CropKind.other) ...[
-                        const SizedBox(height: 12),
                         TextFormField(
                           controller: _customNameController,
+                          textInputAction: TextInputAction.next,
                           decoration: InputDecoration(
                             labelText: context.l10n.otherCropName,
+                            prefixIcon: const Icon(Icons.eco_outlined),
                           ),
                           validator: (value) => value?.trim().isEmpty ?? true
                               ? context.l10n.cropNameRequired
@@ -256,14 +320,21 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
                       TextFormField(
                         key: const Key('crop_variety_field'),
                         controller: _varietyController,
+                        textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
                           labelText: context.l10n.variety,
+                          prefixIcon: const Icon(Icons.category_outlined),
                         ),
                         validator: (value) => value?.trim().isEmpty ?? true
                             ? context.l10n.varietyRequired
                             : null,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
+                      _SectionHeading(
+                        icon: Icons.calendar_month_outlined,
+                        label: context.l10n.sowingDate,
+                      ),
+                      const SizedBox(height: 10),
                       _DateField(
                         key: const Key('crop_sowing_date'),
                         label: context.l10n.sowingDate,
@@ -273,7 +344,12 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
                             : null,
                         onTap: _pickSowingDate,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
+                      _SectionHeading(
+                        icon: Icons.landscape_outlined,
+                        label: context.l10n.landArea,
+                      ),
+                      const SizedBox(height: 10),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -285,8 +361,12 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
+                              textInputAction: TextInputAction.next,
                               decoration: InputDecoration(
                                 labelText: context.l10n.landArea,
+                                prefixIcon: const Icon(
+                                  Icons.straighten_rounded,
+                                ),
                               ),
                               validator: (value) {
                                 final area = double.tryParse(
@@ -323,98 +403,137 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      _EnumDropdown<GrowthStage>(
-                        label: context.l10n.currentGrowthStage,
-                        value: _stage,
-                        values: GrowthStage.values,
-                        labelBuilder: (value) =>
-                            growthStageLabel(context, value),
-                        onChanged: (value) => setState(() => _stage = value),
+                      const SizedBox(height: 16),
+                      _SectionHeading(
+                        icon: Icons.location_on_outlined,
+                        label: _farmLocationLabel(context),
                       ),
-                      const SizedBox(height: 12),
-                      _EnumDropdown<IrrigationType>(
-                        label: context.l10n.irrigationMethod,
-                        value: _irrigation,
-                        values: IrrigationType.values,
-                        labelBuilder: (value) =>
-                            irrigationLabel(context, value),
-                        onChanged: (value) =>
-                            setState(() => _irrigation = value),
-                      ),
-                      const SizedBox(height: 12),
-                      _EnumDropdown<SoilType>(
-                        label: context.l10n.soilType,
-                        value: _soilType,
-                        values: SoilType.values,
-                        labelBuilder: (value) => soilTypeLabel(context, value),
-                        onChanged: (value) => setState(() => _soilType = value),
-                      ),
-                      const SizedBox(height: 12),
-                      _EnumDropdown<PlantingMethod>(
-                        label: context.l10n.plantingMethod,
-                        value: _plantingMethod,
-                        values: PlantingMethod.values,
-                        labelBuilder: (value) =>
-                            plantingMethodLabel(context, value),
-                        onChanged: (value) =>
-                            setState(() => _plantingMethod = value),
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       TextFormField(
-                        controller: _seedBrandController,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.seedBrand,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _fertilizerController,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.lastFertilizerUsed,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _pesticideController,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.lastPesticideUsed,
-                        ),
-                      ),
-                      if (widget.cropId != null) ...[
-                        const SizedBox(height: 12),
-                        _EnumDropdown<CropHealth>(
-                          label: context.l10n.healthStatus,
-                          value: _health,
-                          values: CropHealth.values,
-                          labelBuilder: (value) =>
-                              cropHealthLabel(context, value),
-                          onChanged: (value) => setState(() => _health = value),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      TextFormField(
+                        key: const Key('crop_farm_location'),
                         controller: _farmController,
+                        textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
                           labelText: context.l10n.villageFarmOptional,
+                          prefixIcon: const Icon(
+                            Icons.add_location_alt_outlined,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      _DateField(
-                        label: context.l10n.expectedHarvestOptional,
-                        date: _harvestDate,
-                        onTap: _pickHarvestDate,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const Key('crop_notes_field'),
-                        controller: _notesController,
-                        maxLines: 3,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.notesOptional,
+                      const SizedBox(height: 16),
+                      _OptionalSectionHeader(
+                        expanded: _moreDetailsExpanded,
+                        onTap: () => setState(
+                          () => _moreDetailsExpanded = !_moreDetailsExpanded,
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      AnimatedSize(
+                        duration: AppMotion.standard,
+                        curve: AppMotion.standardCurve,
+                        alignment: Alignment.topCenter,
+                        child: _moreDetailsExpanded
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Column(
+                                  children: [
+                                    _EnumDropdown<GrowthStage>(
+                                      label: context.l10n.currentGrowthStage,
+                                      value: _stage,
+                                      values: GrowthStage.values,
+                                      labelBuilder: (value) =>
+                                          growthStageLabel(context, value),
+                                      onChanged: (value) =>
+                                          setState(() => _stage = value),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _EnumDropdown<IrrigationType>(
+                                      label: context.l10n.irrigationMethod,
+                                      value: _irrigation,
+                                      values: IrrigationType.values,
+                                      labelBuilder: (value) =>
+                                          irrigationLabel(context, value),
+                                      onChanged: (value) =>
+                                          setState(() => _irrigation = value),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _EnumDropdown<SoilType>(
+                                      label: context.l10n.soilType,
+                                      value: _soilType,
+                                      values: SoilType.values,
+                                      labelBuilder: (value) =>
+                                          soilTypeLabel(context, value),
+                                      onChanged: (value) =>
+                                          setState(() => _soilType = value),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _EnumDropdown<PlantingMethod>(
+                                      label: context.l10n.plantingMethod,
+                                      value: _plantingMethod,
+                                      values: PlantingMethod.values,
+                                      labelBuilder: (value) =>
+                                          plantingMethodLabel(context, value),
+                                      onChanged: (value) => setState(
+                                        () => _plantingMethod = value,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      key: const Key('crop_seed_brand_field'),
+                                      controller: _seedBrandController,
+                                      decoration: InputDecoration(
+                                        labelText: context.l10n.seedBrand,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _fertilizerController,
+                                      decoration: InputDecoration(
+                                        labelText:
+                                            context.l10n.lastFertilizerUsed,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _pesticideController,
+                                      decoration: InputDecoration(
+                                        labelText:
+                                            context.l10n.lastPesticideUsed,
+                                      ),
+                                    ),
+                                    if (widget.cropId != null) ...[
+                                      const SizedBox(height: 12),
+                                      _EnumDropdown<CropHealth>(
+                                        label: context.l10n.healthStatus,
+                                        value: _health,
+                                        values: CropHealth.values,
+                                        labelBuilder: (value) =>
+                                            cropHealthLabel(context, value),
+                                        onChanged: (value) =>
+                                            setState(() => _health = value),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 12),
+                                    _DateField(
+                                      label:
+                                          context.l10n.expectedHarvestOptional,
+                                      date: _harvestDate,
+                                      onTap: _pickHarvestDate,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      key: const Key('crop_notes_field'),
+                                      controller: _notesController,
+                                      maxLines: 3,
+                                      decoration: InputDecoration(
+                                        labelText: context.l10n.notesOptional,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      const SizedBox(height: 18),
                       SizedBox(
                         width: double.infinity,
                         child: AppPressable(
@@ -423,7 +542,27 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
                           child: FilledButton(
                             key: const Key('save_crop_button'),
                             onPressed: _saving ? null : _save,
-                            child: Text(context.l10n.saveCrop),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(58),
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            child: _saving
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(context.l10n.saveCrop),
                           ),
                         ),
                       ),
@@ -438,6 +577,273 @@ class _AddEditCropPageState extends State<AddEditCropPage> {
     );
   }
 }
+
+class _PageHeader extends StatelessWidget {
+  const _PageHeader({required this.isEditing});
+
+  final bool isEditing;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        isEditing ? context.l10n.editCrop : context.l10n.addCrop,
+        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          color: AppColors.primaryDark,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -0.4,
+        ),
+      ),
+      const SizedBox(height: 5),
+      Text(
+        _headerSubtitle(context, isEditing),
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          height: 1.3,
+        ),
+      ),
+    ],
+  );
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColors.lightGreen,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Icon(icon, color: AppColors.primary, size: 19),
+      ),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: AppColors.primaryDark,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _OptionalSectionHeader extends StatelessWidget {
+  const _OptionalSectionHeader({required this.expanded, required this.onTap});
+
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppPressable(
+    key: const Key('more_details_toggle'),
+    onTap: onTap,
+    haptic: AppPressableHaptic.selection,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 58),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F8F3),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFDDE9DC)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.lightGreen,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Icon(
+              Icons.tune_rounded,
+              color: AppColors.primary,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _moreDetailsLabel(context),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: AppColors.primaryDark,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _moreDetailsHelper(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AnimatedRotation(
+            turns: expanded ? 0.5 : 0,
+            duration: AppMotion.fast,
+            curve: AppMotion.standardCurve,
+            child: const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: AppColors.primary,
+              size: 26,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _CropOption extends StatelessWidget {
+  const _CropOption({
+    required this.kind,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CropKind kind;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppPressable(
+    key: ValueKey('crop_option_${kind.name}'),
+    onTap: onTap,
+    haptic: AppPressableHaptic.selection,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFFE3F3E7) : Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: selected
+              ? AppColors.primary
+              : Theme.of(context).colorScheme.outlineVariant,
+          width: selected ? 1.6 : 1,
+        ),
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: selected ? Colors.white : AppColors.lightGreen,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.all(3),
+            child: Image.asset(
+              cropAssetPath(kind),
+              key: ValueKey('crop_asset_${kind.name}'),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              semanticLabel: cropKindOptionLabel(context, kind),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              cropKindOptionLabel(context, kind),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.primaryDark,
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ),
+          if (selected)
+            const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.primary,
+              size: 18,
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+String _headerSubtitle(BuildContext context, bool editing) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'bn' =>
+        editing
+            ? 'আপনার ফসলের তথ্য আপডেট করুন।'
+            : 'আপনার ফসল সম্পর্কে কয়েকটি তথ্য দিন।',
+      'hi' =>
+        editing
+            ? 'अपनी फसल की जानकारी अपडेट करें।'
+            : 'अपनी फसल के बारे में कुछ जानकारी दें।',
+      _ =>
+        editing
+            ? 'Update the details about your crop.'
+            : 'Tell us a few details about your crop.',
+    };
+
+String _selectCropLabel(BuildContext context) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'bn' => 'ফসল নির্বাচন করুন',
+      'hi' => 'फसल चुनें',
+      _ => 'Select Crop',
+    };
+
+String _basicDetailsLabel(BuildContext context) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'bn' => 'ফসলের প্রাথমিক তথ্য',
+      'hi' => 'फसल की सामान्य जानकारी',
+      _ => 'Basic Crop Details',
+    };
+
+String _farmLocationLabel(BuildContext context) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'bn' => 'খামারের অবস্থান',
+      'hi' => 'खेत का स्थान',
+      _ => 'Farm Location',
+    };
+
+String _moreDetailsLabel(BuildContext context) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'bn' => 'আরও তথ্য (ঐচ্ছিক)',
+      'hi' => 'अधिक जानकारी (वैकल्पिक)',
+      _ => 'More Details (Optional)',
+    };
+
+String _moreDetailsHelper(BuildContext context) =>
+    switch (Localizations.localeOf(context).languageCode) {
+      'bn' => 'আরও ভালো পরামর্শের জন্য চাষের তথ্য যোগ করুন',
+      'hi' => 'बेहतर सलाह के लिए खेती की जानकारी जोड़ें',
+      _ => 'Add farming details for better guidance',
+    };
 
 class _EnumDropdown<T> extends StatelessWidget {
   const _EnumDropdown({
@@ -484,16 +890,80 @@ class _DateField extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: InputDecorator(
-      decoration: InputDecoration(labelText: label, errorText: errorText),
-      child: Text(
-        date == null
-            ? context.l10n.selectDate
-            : MaterialLocalizations.of(context).formatMediumDate(date!),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 58),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: errorText == null
+                    ? Theme.of(context).colorScheme.outlineVariant
+                    : Theme.of(context).colorScheme.error,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  color: AppColors.primary,
+                  size: 21,
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        date == null
+                            ? context.l10n.selectDate
+                            : MaterialLocalizations.of(
+                                context,
+                              ).formatMediumDate(date!),
+                        style: const TextStyle(
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.primary,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-    ),
+      if (errorText != null) ...[
+        const SizedBox(height: 5),
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Text(
+            errorText!,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ),
+      ],
+    ],
   );
 }

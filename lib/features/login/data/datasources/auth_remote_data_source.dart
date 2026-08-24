@@ -10,10 +10,15 @@ import 'package:krishi_sech/features/login/domain/entities/auth_session.dart';
 import 'package:krishi_sech/features/login/domain/repositories/auth_repository.dart';
 
 class AuthRemoteDataSource {
-  const AuthRemoteDataSource({required this.baseUrl, this.client});
+  const AuthRemoteDataSource({
+    required this.baseUrl,
+    this.client,
+    this.requestTimeout,
+  });
 
   final String baseUrl;
   final http.Client? client;
+  final Duration? requestTimeout;
 
   Future<OtpDispatch> sendOtp(String phone) async {
     final data = await _request(
@@ -28,15 +33,11 @@ class AuthRemoteDataSource {
     );
   }
 
-  Future<AuthSession> signInWithGoogle(String idToken) async {
-    final data = await _request('/api/auth/google', body: {'idToken': idToken});
-    return AuthSessionModel.fromJson(data!).toEntity();
-  }
-
   Future<AuthSession> verifyOtp(String phone, String otp) async {
     final data = await _request(
       '/api/auth/verify-otp',
       body: {'phone': phone, 'otp': otp},
+      logDevelopmentResponse: true,
     );
     return AuthSessionModel.fromJson(data!).toEntity();
   }
@@ -86,10 +87,10 @@ class AuthRemoteDataSource {
       final response = method == 'GET'
           ? await requestClient
                 .get(uri, headers: headers)
-                .timeout(AppEnvironment.requestTimeout)
+                .timeout(requestTimeout ?? AppEnvironment.requestTimeout)
           : await requestClient
                 .post(uri, headers: headers, body: jsonEncode(body))
-                .timeout(AppEnvironment.requestTimeout);
+                .timeout(requestTimeout ?? AppEnvironment.requestTimeout);
       if (kDebugMode &&
           AppEnvironment.loggingEnabled &&
           logDevelopmentResponse) {

@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:krishi_sech/app/theme/app_motion.dart';
 
 enum AppPressableHaptic { selection, light, medium, heavy, none }
 
@@ -42,8 +43,8 @@ class _AppPressableState extends State<AppPressable>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 105),
-      reverseDuration: const Duration(milliseconds: 125),
+      duration: AppMotion.fast,
+      reverseDuration: AppMotion.fast,
     );
   }
 
@@ -77,9 +78,7 @@ class _AppPressableState extends State<AppPressable>
   }
 
   bool get _reduceMotion {
-    final media = MediaQuery.maybeOf(context);
-    return media?.disableAnimations == true ||
-        media?.accessibleNavigation == true;
+    return AppMotion.reduceMotion(context);
   }
 
   Future<void> _haptic() => switch (widget.haptic) {
@@ -143,7 +142,7 @@ class _AppPressableState extends State<AppPressable>
       animation: _controller,
       child: widget.child,
       builder: (context, child) {
-        final curved = Curves.easeOutCubic.transform(_controller.value);
+        final curved = AppMotion.standardCurve.transform(_controller.value);
         final scale = 1 - ((1 - widget.scale) * curved);
         final opacity = 1 - (0.08 * curved);
         return Transform.scale(

@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
+import 'package:krishi_sech/app/router/app_routes.dart';
 import 'package:krishi_sech/features/disease_scan/domain/models/disease_scan_result.dart';
+import 'package:krishi_sech/features/disease_scan/presentation/expert_support/expert_support_models.dart';
 import 'package:krishi_sech/l10n/l10n.dart';
 import 'package:krishi_sech/shared/presentation/widgets/responsive_content.dart';
 
@@ -46,12 +48,10 @@ class DiseaseResultPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Only the debug sample carries this badge; a real
-                        // diagnosis showed it too, which read as though the
-                        // app had never actually analysed the photo.
-                        if (arguments.result.isDemo)
+                        if (arguments.provenance ==
+                            DiseaseResultProvenance.demo) ...[
                           Container(
-                            key: const Key('disease_demo_badge'),
+                            key: const Key('disease_demo_result_badge'),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 5,
@@ -68,7 +68,8 @@ class DiseaseResultPage extends StatelessWidget {
                               ),
                             ),
                           ),
-                        const SizedBox(height: 14),
+                          const SizedBox(height: 14),
+                        ],
                         if (arguments.isLowConfidence) ...[
                           Container(
                             width: double.infinity,
@@ -147,19 +148,13 @@ class DiseaseResultPage extends StatelessWidget {
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   key: const Key('consult_disease_expert'),
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (dialogContext) => AlertDialog(
-                      title: Text(context.l10n.consultExpert),
-                      content: Text(context.l10n.consultExpertGuidance),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          child: Text(
-                            MaterialLocalizations.of(context).okButtonLabel,
-                          ),
-                        ),
-                      ],
+                  onPressed: () => Navigator.of(context).pushNamed(
+                    AppRoutes.diseaseExpertSupport,
+                    arguments: ExpertSupportContext(
+                      cropName: arguments.result.cropName,
+                      issue: arguments.result.possibleDisease,
+                      severity: arguments.result.severity,
+                      imagePath: arguments.imagePath,
                     ),
                   ),
                   icon: const Icon(Icons.support_agent_outlined),
@@ -186,13 +181,17 @@ class DiseaseResultArguments {
     required this.result,
     required this.isLowConfidence,
     this.cropId,
+    this.provenance = DiseaseResultProvenance.unknown,
   });
 
   final String imagePath;
   final DiseaseScanResult result;
   final bool isLowConfidence;
   final String? cropId;
+  final DiseaseResultProvenance provenance;
 }
+
+enum DiseaseResultProvenance { demo, nonDemo, unknown }
 
 class _ResultList extends StatelessWidget {
   const _ResultList({required this.items});

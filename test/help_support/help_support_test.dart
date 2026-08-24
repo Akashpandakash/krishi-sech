@@ -10,6 +10,7 @@ import 'package:krishi_sech/features/help_support/domain/entities/support_report
 import 'package:krishi_sech/features/help_support/domain/repositories/help_support_repository.dart';
 import 'package:krishi_sech/features/help_support/domain/repositories/support_attachment_repository.dart';
 import 'package:krishi_sech/features/help_support/presentation/pages/help_support_page.dart';
+import 'package:krishi_sech/features/help_support/presentation/pages/legal_content_page.dart';
 import 'package:krishi_sech/features/profile/presentation/pages/profile_page.dart';
 import 'package:krishi_sech/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,6 +79,10 @@ class _HelpTestApp extends StatelessWidget {
             repository: repository,
             attachmentRepository: _NoopAttachmentRepository(),
           ),
+          AppRoutes.privacyPolicy: (_) =>
+              const LegalContentPage(type: LegalContentType.privacyPolicy),
+          AppRoutes.termsAndConditions: (_) =>
+              const LegalContentPage(type: LegalContentType.termsAndConditions),
         },
       ),
     ),
@@ -125,6 +130,92 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(ProfilePage), findsOneWidget);
+  });
+
+  testWidgets(
+    'Profile Privacy Policy opens production content and Back returns',
+    (tester) async {
+      await pumpHelp(tester, showProfile: true);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('profile_privacy_policy_tile')),
+      );
+      await tester.tap(find.byKey(const Key('profile_privacy_policy_tile')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LegalContentPage), findsOneWidget);
+      expect(find.byKey(const Key('privacy_policy_content')), findsOneWidget);
+      expect(find.text('Information you provide'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfilePage), findsOneWidget);
+    },
+  );
+
+  testWidgets('Profile Terms opens production content and Back returns', (
+    tester,
+  ) async {
+    await pumpHelp(tester, showProfile: true);
+
+    await tester.ensureVisible(
+      find.byKey(const Key('profile_terms_conditions_tile')),
+    );
+    await tester.tap(find.byKey(const Key('profile_terms_conditions_tile')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LegalContentPage), findsOneWidget);
+    expect(find.byKey(const Key('terms_conditions_content')), findsOneWidget);
+    expect(find.text('Agricultural and AI guidance'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfilePage), findsOneWidget);
+  });
+
+  testWidgets(
+    'production shows approved email without phone or external action',
+    (tester) async {
+      await pumpHelp(tester);
+
+      await tester.ensureVisible(find.text('Krishisech@gmail.com'));
+      expect(find.text('Krishisech@gmail.com'), findsOneWidget);
+      expect(
+        find.byKey(const Key('support_contact_not_configured')),
+        findsNothing,
+      );
+      expect(find.text('support@example.com'), findsNothing);
+      expect(find.text('+91 00000 00000'), findsNothing);
+      expect(find.byIcon(Icons.phone_outlined), findsNothing);
+      expect(find.byIcon(Icons.open_in_new_rounded), findsNothing);
+      expect(find.textContaining('stage-admin.krishisech.com'), findsNothing);
+    },
+  );
+
+  testWidgets('legal pages are scrollable and expose only approved contact', (
+    tester,
+  ) async {
+    await pumpHelp(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizationConfig.delegates,
+        home: const LegalContentPage(type: LegalContentType.privacyPolicy),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('privacy_policy_scroll')), findsOneWidget);
+    expect(find.text('Information you provide'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('legal_support_email')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Krishisech@gmail.com'), findsOneWidget);
+    expect(find.textContaining('stage-admin.krishisech.com'), findsNothing);
+    expect(find.byIcon(Icons.phone_outlined), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('FAQ item expands and reveals its answer', (tester) async {
@@ -182,6 +273,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('support_reports_success')), findsOneWidget);
+    expect(find.text('Your report was saved on this device.'), findsOneWidget);
   });
 
   test('local repository restores submitted demo reports', () async {
@@ -225,4 +317,38 @@ void main() {
     expect(find.text('Report a Problem'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final entry in const ['en', 'bn', 'hi']) {
+    testWidgets('$entry legal and support states fit 320x568', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final controller = await pumpHelp(tester, locale: entry);
+
+      await tester.ensureVisible(find.text('Krishisech@gmail.com'));
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        LocaleScope(
+          controller: controller,
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) => MaterialApp(
+              locale: controller.locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizationConfig.delegates,
+              home: const LegalContentPage(
+                type: LegalContentType.privacyPolicy,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Information you provide'), findsOneWidget);
+      expect(find.byKey(const Key('privacy_policy_scroll')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

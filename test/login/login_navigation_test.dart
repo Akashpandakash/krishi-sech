@@ -14,17 +14,19 @@ import 'package:krishi_sech/features/login/presentation/pages/otp_page.dart';
 import 'package:krishi_sech/l10n/generated/app_localizations.dart';
 
 class _AuthRepositoryStub implements AuthRepository {
-  _AuthRepositoryStub(this.sendOtpCallback, {this.createDemoSessionCallback});
+  _AuthRepositoryStub(
+    this.sendOtpCallback, {
+    this.createDemoSessionCallback,
+    this.verifyOtpCallback,
+  });
 
   final Future<OtpDispatch> Function(String phone) sendOtpCallback;
   final Future<AuthSession> Function()? createDemoSessionCallback;
+  final Future<AuthSession> Function(String phone, String otp)?
+  verifyOtpCallback;
   int sendOtpCalls = 0;
   int verifyOtpCalls = 0;
   int createDemoSessionCalls = 0;
-
-  @override
-  Future<AuthSession> signInWithGoogle() =>
-      throw UnimplementedError('Google sign-in is not exercised here');
 
   @override
   Future<AuthSession> createDemoSession() {
@@ -51,7 +53,8 @@ class _AuthRepositoryStub implements AuthRepository {
   @override
   Future<AuthSession> verifyOtp(String phone, String otp) {
     verifyOtpCalls += 1;
-    return Future<AuthSession>.error(UnimplementedError());
+    return verifyOtpCallback?.call(phone, otp) ??
+        Future<AuthSession>.error(UnimplementedError());
   }
 }
 
@@ -69,8 +72,12 @@ Future<AuthController> _pumpLogin(
   WidgetTester tester,
   _AuthRepositoryStub repository, {
   NavigatorObserver? observer,
+  AuthRepository? developmentDemoRepository,
 }) async {
-  final controller = AuthController(repository);
+  final controller = AuthController(
+    repository,
+    developmentDemoRepository: developmentDemoRepository,
+  );
   await tester.pumpWidget(
     AuthScope(
       controller: controller,
@@ -104,6 +111,42 @@ Future<AuthController> _pumpLogin(
 }
 
 void main() {
+  testWidgets('development demo action reaches Home without OTP or backend', (
+    tester,
+  ) async {
+    final primaryRepository = _AuthRepositoryStub(
+      (_) => Completer<OtpDispatch>().future,
+    );
+    final demoRepository = _AuthRepositoryStub(
+      (_) => Completer<OtpDispatch>().future,
+      createDemoSessionCallback: () async => const AuthSession(
+        user: AuthUser(
+          id: 'demo-user',
+          phone: '+919999999999',
+          name: 'Demo Farmer',
+          preferredLanguage: 'en',
+          isActive: true,
+        ),
+        accessToken: 'local-demo-access',
+        refreshToken: 'local-demo-refresh',
+      ),
+    );
+    final controller = await _pumpLogin(
+      tester,
+      primaryRepository,
+      developmentDemoRepository: demoRepository,
+    );
+
+    await tester.tap(find.byKey(const Key('login_demo_account')));
+    await tester.pumpAndSettle();
+
+    expect(primaryRepository.sendOtpCalls, 0);
+    expect(demoRepository.createDemoSessionCalls, 1);
+    expect(controller.session?.user.id, 'demo-user');
+    expect(find.byType(OtpPage), findsNothing);
+    expect(find.text('test-home'), findsOneWidget);
+  });
+
   testWidgets('debug demo phone opens OTP screen with prefilled demo OTP', (
     tester,
   ) async {
@@ -173,18 +216,25 @@ void main() {
     );
   });
 
-  test('demo mode is disabled outside development', () {
-    for (final environment in ['staging', 'production']) {
-      expect(
-        AppEnvironment.demoModeFor(
-          debug: true,
-          profile: false,
-          release: false,
-          environment: environment,
-        ),
-        isFalse,
-      );
-    }
+  test('demo mode supports staging but remains disabled in production', () {
+    expect(
+      AppEnvironment.demoModeFor(
+        debug: false,
+        profile: false,
+        release: true,
+        environment: 'staging',
+      ),
+      isTrue,
+    );
+    expect(
+      AppEnvironment.demoModeFor(
+        debug: true,
+        profile: false,
+        release: false,
+        environment: 'production',
+      ),
+      isFalse,
+    );
   });
 
   testWidgets('HTTP 200 dispatch opens OTP screen with phone and debug OTP', (
@@ -249,6 +299,68 @@ void main() {
     expect(button.onPressed, isNotNull);
   });
 
+  testWidgets('login remains scrollable and actionable on a compact keyboard', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+
+    final repository = _AuthRepositoryStub(
+      (_) async => const OtpDispatch(debugOtp: '123456'),
+    );
+    await _pumpLogin(tester, repository);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('login_scroll_view')), findsOneWidget);
+    expect(find.byKey(const Key('login_mobile_field')), findsOneWidget);
+
+    final continueButton = find.byKey(const Key('login_continue'));
+    await tester.ensureVisible(continueButton);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(continueButton, findsOneWidget);
+    expect(tester.getBottomRight(continueButton).dy, lessThanOrEqualTo(328));
+  });
+
+  testWidgets('OTP remains usable on a compact phone with keyboard open', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+
+    final repository = _AuthRepositoryStub(
+      (_) async => const OtpDispatch(debugOtp: '123456'),
+    );
+    await _pumpLogin(tester, repository);
+    final loginContinue = find.widgetWithText(FilledButton, 'Continue');
+    await tester.ensureVisible(loginContinue);
+    await tester.tap(loginContinue);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('otp_scroll_view')), findsOneWidget);
+    expect(find.byKey(const Key('otp_field')), findsOneWidget);
+    for (var index = 0; index < 6; index++) {
+      expect(find.byKey(Key('otp_digit_$index')), findsOneWidget);
+    }
+
+    final verifyButton = find.byKey(const Key('verify_otp_button'));
+    await tester.ensureVisible(verifyButton);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getBottomRight(verifyButton).dy, lessThanOrEqualTo(328));
+  });
+
   testWidgets('repeated taps create only one request and one OTP navigation', (
     tester,
   ) async {
@@ -266,5 +378,68 @@ void main() {
     pending.complete(const OtpDispatch());
     await tester.pumpAndSettle();
     expect(observer.otpPushes, 1);
+  });
+
+  testWidgets('repeated Verify OTP taps submit once and reach Home', (
+    tester,
+  ) async {
+    final pending = Completer<AuthSession>();
+    final repository = _AuthRepositoryStub(
+      (_) async => const OtpDispatch(debugOtp: '123456'),
+      verifyOtpCallback: (_, _) => pending.future,
+    );
+    final controller = await _pumpLogin(tester, repository);
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.pumpAndSettle();
+
+    final verifyButton = find.byKey(const Key('verify_otp_button'));
+    await tester.tap(verifyButton);
+    await tester.tap(verifyButton, warnIfMissed: false);
+    await tester.pump();
+
+    expect(repository.verifyOtpCalls, 1);
+    expect(controller.isLoading, isTrue);
+    pending.complete(
+      const AuthSession(
+        user: AuthUser(
+          id: 'farmer',
+          phone: '+919123456789',
+          name: 'Farmer',
+          preferredLanguage: 'en',
+          isActive: true,
+        ),
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.verifyOtpCalls, 1);
+    expect(controller.isLoading, isFalse);
+    expect(find.text('test-home'), findsOneWidget);
+  });
+
+  testWidgets('Verify OTP timeout clears spinner and offers retry', (
+    tester,
+  ) async {
+    final repository = _AuthRepositoryStub(
+      (_) async => const OtpDispatch(debugOtp: '123456'),
+      verifyOtpCallback: (_, _) =>
+          Future.error(const AuthFailure(AuthFailureType.timeout)),
+    );
+    final controller = await _pumpLogin(tester, repository);
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('verify_otp_button')));
+    await tester.pumpAndSettle();
+
+    expect(controller.isLoading, isFalse);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('The request timed out. Please retry.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.byKey(const Key('verify_otp_button')),
+    );
+    expect(button.onPressed, isNotNull);
   });
 }

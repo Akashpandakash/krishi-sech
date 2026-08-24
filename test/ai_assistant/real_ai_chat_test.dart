@@ -5,10 +5,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:krishi_sech/features/ai_assistant/data/datasources/local_ai_chat_history_store.dart';
 import 'package:krishi_sech/features/ai_assistant/data/datasources/remote_ai_chat_data_source.dart';
+import 'package:krishi_sech/features/ai_assistant/data/repositories/local_ai_response_repository.dart';
 import 'package:krishi_sech/features/ai_assistant/domain/entities/chat_message.dart';
 import 'package:krishi_sech/features/ai_assistant/domain/repositories/ai_chat_gateway.dart';
+import 'package:krishi_sech/features/ai_assistant/domain/repositories/ai_response_repository.dart';
 import 'package:krishi_sech/features/ai_assistant/presentation/controllers/ai_chat_controller.dart';
+import 'package:krishi_sech/features/location/domain/entities/farm_location.dart';
 import 'package:krishi_sech/features/location/presentation/controllers/location_controller.dart';
+import 'package:krishi_sech/features/weather/domain/entities/current_weather.dart';
 import 'package:krishi_sech/features/weather/presentation/controllers/weather_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,10 +30,15 @@ void main() {
       expect(body['message'], 'আজ কি সেচ দেব?');
       if (requests == 1) return http.Response('', 503);
       return http.Response.bytes(
-        utf8.encode(jsonEncode({
-          'success': true,
-          'data': {'reply': 'আজ বৃষ্টি হলে সেচ স্থগিত রাখুন।', 'model': 'test'},
-        })),
+        utf8.encode(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'reply': 'আজ বৃষ্টি হলে সেচ স্থগিত রাখুন।',
+              'model': 'test',
+            },
+          }),
+        ),
         200,
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
@@ -57,6 +66,7 @@ void main() {
       final preferences = await SharedPreferences.getInstance();
       final store = LocalAiChatHistoryStore(preferences);
       final controller = AiChatController(
+        repository: const LocalAiResponseRepository(),
         gateway: const _SuccessfulGateway(),
         historyStore: store,
         languageProvider: () => 'hi',
@@ -70,9 +80,10 @@ void main() {
         controller.messages.last.text,
         'मिट्टी की नमी जाँचकर सिंचाई करें।',
       );
+      expect(controller.messages.last.provenance, AiMessageProvenance.remote);
 
       final restored = AiChatController(
-        gateway: const _SuccessfulGateway(),
+        repository: const LocalAiResponseRepository(),
         historyStore: store,
         locationController: LocationController.inMemory(),
         weatherController: WeatherController.inMemory(),
@@ -82,43 +93,81 @@ void main() {
       expect(restored.messages, hasLength(2));
       expect(restored.messages.first.author, ChatAuthor.user);
       expect(restored.messages.last.text, 'मिट्टी की नमी जाँचकर सिंचाई करें।');
+      expect(restored.messages.last.provenance, AiMessageProvenance.remote);
     },
   );
 
-  test('AI failure is reported as a failure, never answered locally', () async {
+  test(
+    'AI failure returns a friendly local fallback and clears loading',
+    () async {
+      final controller = AiChatController(
+        repository: const LocalAiResponseRepository(),
+        gateway: const _FailingGateway(),
+        languageProvider: () => 'en',
+        locationController: LocationController.inMemory(),
+        weatherController: WeatherController.inMemory(),
+      );
+
+      expect(await controller.submit('Should I irrigate today?'), isTrue);
+      expect(controller.isTyping, isFalse);
+      expect(controller.canRetry, isTrue);
+      expect(controller.messages.last.responseType, isNotNull);
+      expect(controller.messages.last.provenance, AiMessageProvenance.fallback);
+    },
+  );
+
+  test('intentional local guidance is explicitly marked local', () async {
     final controller = AiChatController(
-      gateway: const _FailingGateway(),
-      languageProvider: () => 'en',
+      repository: const LocalAiResponseRepository(),
       locationController: LocationController.inMemory(),
       weatherController: WeatherController.inMemory(),
     );
 
-    expect(await controller.submit('Should I irrigate today?'), isFalse);
-    expect(controller.isTyping, isFalse);
-    expect(controller.canRetry, isTrue);
-    // The turn is marked failed and carries no substituted advice.
-    expect(controller.messages.last.isError, isTrue);
-    expect(controller.messages.last.text, isNull);
+    expect(await controller.submit('Which fertilizer should I use?'), isTrue);
+    expect(controller.messages.last.provenance, AiMessageProvenance.local);
   });
 
-  test('retry replaces the failed turn instead of stacking errors', () async {
-    final gateway = _FlakyGateway();
-    final controller = AiChatController(
-      gateway: gateway,
-      languageProvider: () => 'en',
-      locationController: LocationController.inMemory(),
-      weatherController: WeatherController.inMemory(),
+  test('unknown legacy history remains unverified', () async {
+    SharedPreferences.setMockInitialValues({
+      LocalAiChatHistoryStore.historyKey: jsonEncode([
+        {
+          'author': 'assistant',
+          'createdAt': DateTime(2026).toIso8601String(),
+          'text': 'Previously saved guidance',
+          'responseType': null,
+        },
+      ]),
+    });
+    final store = LocalAiChatHistoryStore(
+      await SharedPreferences.getInstance(),
     );
 
-    expect(await controller.submit('Should I irrigate today?'), isFalse);
-    expect(controller.messages, hasLength(2));
+    final history = await store.load();
 
-    expect(await controller.retry(), isTrue);
-    expect(controller.messages, hasLength(2));
-    expect(controller.messages.last.isError, isFalse);
-    expect(controller.messages.last.text, 'Check soil moisture first.');
-    expect(controller.canRetry, isFalse);
+    expect(history.single.provenance, AiMessageProvenance.unknown);
   });
+
+  test(
+    'service failure without a safe fallback never creates an answer',
+    () async {
+      final controller = AiChatController(
+        repository: const _ThrowingLocalRepository(),
+        gateway: const _FailingGateway(),
+        locationController: LocationController.inMemory(),
+        weatherController: WeatherController.inMemory(),
+      );
+
+      expect(await controller.submit('How is my crop?'), isFalse);
+      expect(controller.isTyping, isFalse);
+      expect(controller.canRetry, isTrue);
+      expect(
+        controller.messages.where(
+          (message) => message.author == ChatAuthor.assistant,
+        ),
+        isEmpty,
+      );
+    },
+  );
 }
 
 class _SuccessfulGateway implements AiChatGateway {
@@ -146,18 +195,14 @@ class _FailingGateway implements AiChatGateway {
   }) => throw const AiChatFailure(AiChatFailureType.transient);
 }
 
-/// Fails once, then succeeds — the shape a transient outage actually has.
-class _FlakyGateway implements AiChatGateway {
-  int calls = 0;
+class _ThrowingLocalRepository implements AiResponseRepository {
+  const _ThrowingLocalRepository();
 
   @override
-  Future<AiChatReply> sendMessage({
+  Future<AiResponseType> generateResponse({
     required String question,
-    required String language,
-    required List<ChatMessage> history,
-  }) async {
-    calls++;
-    if (calls == 1) throw Exception('upstream unavailable');
-    return const AiChatReply(text: 'Check soil moisture first.');
-  }
+    FarmLocation? location,
+    CurrentWeather? weather,
+    List<String> savedCrops = const [],
+  }) => throw StateError('No safe local guidance is available');
 }

@@ -37,13 +37,25 @@ class LocalAiChatHistoryStore {
     'author': message.author.name,
     'createdAt': message.createdAt.toIso8601String(),
     'text': message.text,
-    'isError': message.isError,
+    'responseType': message.responseType?.name,
+    'provenance': message.provenance.name,
   };
 
   ChatMessage _fromJson(Map<String, dynamic> json) => ChatMessage(
     author: ChatAuthor.values.byName(json['author'] as String),
     createdAt: DateTime.parse(json['createdAt'] as String),
     text: json['text'] as String?,
-    isError: json['isError'] as bool? ?? false,
+    responseType: json['responseType'] == null
+        ? null
+        : AiResponseType.values.byName(json['responseType'] as String),
+    provenance: _provenanceFromJson(json['provenance']),
   );
+
+  AiMessageProvenance _provenanceFromJson(Object? value) {
+    if (value is! String) return AiMessageProvenance.unknown;
+    for (final provenance in AiMessageProvenance.values) {
+      if (provenance.name == value) return provenance;
+    }
+    return AiMessageProvenance.unknown;
+  }
 }

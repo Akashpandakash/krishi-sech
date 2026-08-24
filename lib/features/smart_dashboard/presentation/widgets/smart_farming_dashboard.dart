@@ -3,7 +3,9 @@ import 'package:krishi_sech/app/router/app_routes.dart';
 import 'package:krishi_sech/app/theme/app_colors.dart';
 import 'package:krishi_sech/features/my_crop/domain/entities/crop.dart';
 import 'package:krishi_sech/features/my_crop/domain/entities/crop_task.dart';
+import 'package:krishi_sech/features/smart_dashboard/domain/entities/smart_recommendation_snapshot.dart';
 import 'package:krishi_sech/features/smart_dashboard/presentation/controllers/smart_recommendation_controller.dart';
+import 'package:krishi_sech/features/smart_dashboard/presentation/pages/smart_recommendation_detail_page.dart';
 import 'package:krishi_sech/features/weather/domain/entities/current_weather.dart';
 import 'package:krishi_sech/l10n/l10n.dart';
 import 'package:krishi_sech/shared/presentation/widgets/app_pressable.dart';
@@ -32,15 +34,23 @@ class SmartFarmingDashboard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(title: context.l10n.todaysSmartFarming),
-          const SizedBox(height: 12),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            child: showSkeleton
-                ? const _DashboardSkeleton(key: ValueKey('smart_skeleton'))
-                : _DashboardGrid(
-                    key: const ValueKey('smart_content'),
-                    items: _items(context),
-                  ),
+          const SizedBox(height: 9),
+          Container(
+            key: const Key('smart_farming_insight_area'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F8F2),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: showSkeleton
+                  ? const _DashboardSkeleton(key: ValueKey('smart_skeleton'))
+                  : _DashboardGrid(
+                      key: const ValueKey('smart_content'),
+                      items: _items(context),
+                    ),
+            ),
           ),
         ],
       );
@@ -65,19 +75,23 @@ class SmartFarmingDashboard extends StatelessWidget {
             ? context.l10n.smartIrrigationRequired(irrigation.quantityLiters)
             : context.l10n.smartNoIrrigation,
         important: irrigation == null
-            ? context.l10n.retry
+            ? ''
             : '${irrigation.method} • ${_date(irrigation.nextDate)}',
         badge: irrigation == null
-            ? context.l10n.retry
+            ? context.l10n.smartDataUnavailable
             : cached
             ? context.l10n.smartCached
             : context.l10n.smartReady,
         badgeWarning: irrigation == null || snapshot?.irrigationFailed == true,
+        retry: irrigation == null,
         onTap: irrigation == null
             ? () => controller.refresh(
                 Localizations.localeOf(context).languageCode,
               )
-            : () => Navigator.of(context).pushNamed(AppRoutes.cropCalendar),
+            : () => _openDetails(
+                context,
+                SmartRecommendationDetailType.irrigation,
+              ),
       ),
       _DashboardItem(
         key: 'smart_fertilizer_card',
@@ -85,19 +99,23 @@ class SmartFarmingDashboard extends StatelessWidget {
         title: context.l10n.smartFertilizerRecommendation,
         primary: fertilizer?.name ?? context.l10n.smartDataUnavailable,
         important: fertilizer == null
-            ? context.l10n.retry
+            ? ''
             : '${fertilizer.quantity} • ${_date(fertilizer.nextDate)}',
         badge: fertilizer == null
-            ? context.l10n.retry
+            ? context.l10n.smartDataUnavailable
             : cached
             ? context.l10n.smartCached
             : context.l10n.smartReady,
         badgeWarning: fertilizer == null || snapshot?.fertilizerFailed == true,
+        retry: fertilizer == null,
         onTap: fertilizer == null
             ? () => controller.refresh(
                 Localizations.localeOf(context).languageCode,
               )
-            : () => Navigator.of(context).pushNamed(AppRoutes.cropCalendar),
+            : () => _openDetails(
+                context,
+                SmartRecommendationDetailType.fertilizer,
+              ),
       ),
       _DashboardItem(
         key: 'smart_tasks_card',
@@ -124,26 +142,42 @@ class SmartFarmingDashboard extends StatelessWidget {
             ? context.l10n.smartNeedsAttention
             : context.l10n.smartReady,
         badgeWarning: risk != context.l10n.smartRiskLow,
-        onTap: () => Navigator.of(context).pushNamed(AppRoutes.aiAssistant),
+        onTap: () =>
+            _openDetails(context, SmartRecommendationDetailType.diseaseRisk),
       ),
     ];
   }
 
+  void _openDetails(BuildContext context, SmartRecommendationDetailType type) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.smartRecommendationDetails,
+      arguments: SmartRecommendationDetailArguments(
+        type: type,
+        snapshot: controller.snapshot ?? const SmartRecommendationSnapshot(),
+        diseaseSeverity: _riskSeverity(controller.snapshot?.diseaseSeverity),
+        crop: currentCrop,
+        weather: weather,
+      ),
+    );
+  }
+
   String _risk(BuildContext context, String? severity) {
-    final value =
-        severity ??
-        switch (currentCrop?.health) {
-          CropHealth.needsAttention => 'high',
-          CropHealth.moderate => 'medium',
-          _ when (weather?.humidityPercent ?? 0) >= 85 => 'medium',
-          _ => 'low',
-        };
+    final value = _riskSeverity(severity);
     return switch (value) {
       'high' => context.l10n.smartRiskHigh,
       'medium' => context.l10n.smartRiskMedium,
       _ => context.l10n.smartRiskLow,
     };
   }
+
+  String _riskSeverity(String? severity) =>
+      severity ??
+      switch (currentCrop?.health) {
+        CropHealth.needsAttention => 'high',
+        CropHealth.moderate => 'medium',
+        _ when (weather?.humidityPercent ?? 0) >= 85 => 'medium',
+        _ => 'low',
+      };
 
   String _date(DateTime date) => '${date.day}/${date.month}';
 }
@@ -154,11 +188,13 @@ class _DashboardGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final columns = constraints.maxWidth < 360
+      final columns = constraints.maxWidth < 280
           ? 1
           : constraints.maxWidth >= 760
           ? 4
           : 2;
+      final compact = columns == 1;
+      final twoColumnAspectRatio = constraints.maxWidth < 340 ? 0.74 : 0.82;
       return GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -168,10 +204,10 @@ class _DashboardGrid extends StatelessWidget {
           crossAxisSpacing: 10,
           mainAxisSpacing: 10,
           childAspectRatio: columns == 1
-              ? 1.7
+              ? 2.5
               : columns == 4
               ? 1.05
-              : 0.9,
+              : twoColumnAspectRatio,
         ),
         itemBuilder: (context, index) => TweenAnimationBuilder<double>(
           duration: Duration(milliseconds: 180 + index * 45),
@@ -183,7 +219,7 @@ class _DashboardGrid extends StatelessWidget {
               child: child,
             ),
           ),
-          child: _SmartCard(item: items[index]),
+          child: _SmartCard(item: items[index], compact: compact),
         ),
       );
     },
@@ -191,8 +227,9 @@ class _DashboardGrid extends StatelessWidget {
 }
 
 class _SmartCard extends StatelessWidget {
-  const _SmartCard({required this.item});
+  const _SmartCard({required this.item, required this.compact});
   final _DashboardItem item;
+  final bool compact;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -202,58 +239,145 @@ class _SmartCard extends StatelessWidget {
       onTap: item.onTap,
       child: Card(
         margin: EdgeInsets.zero,
+        elevation: 0,
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.lightGreen,
-                      borderRadius: BorderRadius.circular(12),
+          padding: const EdgeInsets.all(12),
+          child: compact
+              ? Row(
+                  children: [
+                    _SmartIcon(icon: item.icon),
+                    const SizedBox(width: 10),
+                    Expanded(child: _SmartCardContent(item: item)),
+                    const SizedBox(width: 7),
+                    _SmartCardAction(item: item),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _SmartIcon(icon: item.icon),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: _SmartCardAction(item: item),
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Icon(item.icon, color: AppColors.primary, size: 22),
-                  ),
-                  const Spacer(),
-                  _StatusBadge(label: item.badge, warning: item.badgeWarning),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(height: 5),
-              Text(
-                item.primary,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  height: 1.25,
+                    const SizedBox(height: 10),
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      item.primary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.25,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (item.important.isNotEmpty)
+                      Text(
+                        item.important,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              const Spacer(),
-              Text(
-                item.important,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     ),
   );
+}
+
+class _SmartIcon extends StatelessWidget {
+  const _SmartIcon({required this.icon});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    decoration: BoxDecoration(
+      color: AppColors.lightGreen,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Icon(icon, color: AppColors.primary, size: 25),
+  );
+}
+
+class _SmartCardContent extends StatelessWidget {
+  const _SmartCardContent({required this.item});
+  final _DashboardItem item;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        item.title,
+        maxLines: 2,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+          height: 1.15,
+        ),
+      ),
+      const SizedBox(height: 3),
+      Text(
+        item.primary,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(
+          context,
+        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      if (item.important.isNotEmpty) ...[
+        const SizedBox(height: 2),
+        Text(
+          item.important,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+class _SmartCardAction extends StatelessWidget {
+  const _SmartCardAction({required this.item});
+  final _DashboardItem item;
+
+  @override
+  Widget build(BuildContext context) => item.retry
+      ? TextButton(
+          onPressed: item.onTap,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+          ),
+          child: Text(context.l10n.retry),
+        )
+      : _StatusBadge(label: item.badge, warning: item.badgeWarning);
 }
 
 class _StatusBadge extends StatelessWidget {
@@ -282,34 +406,59 @@ class _StatusBadge extends StatelessWidget {
 class _DashboardSkeleton extends StatelessWidget {
   const _DashboardSkeleton({super.key});
   @override
-  Widget build(BuildContext context) => GridView.builder(
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    itemCount: 4,
-    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 2,
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
-      childAspectRatio: 0.9,
-    ),
-    itemBuilder: (_, index) => Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _SkeletonLine(width: 40),
-            const SizedBox(height: 14),
-            const _SkeletonLine(width: 120),
-            const SizedBox(height: 10),
-            const _SkeletonLine(width: 95),
-            const Spacer(),
-            const _SkeletonLine(width: 72),
-          ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 280;
+      final twoColumnAspectRatio = constraints.maxWidth < 340 ? 0.74 : 0.82;
+      return GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 4,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: compact ? 1 : 2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: compact ? 2.5 : twoColumnAspectRatio,
         ),
-      ),
-    ),
+        itemBuilder: (_, index) => Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: compact
+                ? const Row(
+                    children: [
+                      _SkeletonLine(width: 40),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _SkeletonLine(width: 120),
+                            SizedBox(height: 8),
+                            _SkeletonLine(width: 95),
+                          ],
+                        ),
+                      ),
+                      _SkeletonLine(width: 54),
+                    ],
+                  )
+                : const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SkeletonLine(width: 40),
+                      SizedBox(height: 12),
+                      _SkeletonLine(width: 120),
+                      SizedBox(height: 8),
+                      _SkeletonLine(width: 95),
+                      Spacer(),
+                      _SkeletonLine(width: 72),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    },
   );
 }
 
@@ -337,6 +486,7 @@ class _DashboardItem {
     required this.badge,
     required this.onTap,
     this.badgeWarning = false,
+    this.retry = false,
   });
   final String key;
   final IconData icon;
@@ -346,4 +496,5 @@ class _DashboardItem {
   final String badge;
   final VoidCallback onTap;
   final bool badgeWarning;
+  final bool retry;
 }

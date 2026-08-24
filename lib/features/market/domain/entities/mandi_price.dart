@@ -1,36 +1,31 @@
-/// A set of mandi prices together with how complete it is.
+/// The staples the app can label in-language and illustrate. AGMARKNET
+/// publishes several hundred commodity names in English only, so this covers
+/// the handful farmers filter by most; anything else is carried as the
+/// published `commodity` string with no `crop`.
+enum MandiCrop { paddy, wheat, maize, mustard, tomato, potato, onion }
+
+/// `unknown` means no comparison was possible — a first sighting of a series,
+/// or a direction a future backend added. It is deliberately distinct from
+/// `stable`, which is a real "price did not move" answer.
+enum PriceTrend { up, down, stable, unknown }
+
+enum MandiPriceProvenance { live, cached, bundledReference, unknown }
+
+/// One board of quotes as the backend returns them.
 ///
-/// When AGMARKNET is unreachable the backend still answers, with the rows an
-/// operator entered by hand. Those are real prices but a sparse supplement to
-/// the national feed, never a substitute for it — so the app has to show them
-/// as an incomplete picture rather than as today's market.
+/// `isLive` false means AGMARKNET is unreachable and these rows are
+/// admin-entered only: real prices, but an incomplete picture the UI must
+/// label as such. It is not the same as an empty list, which is a legitimate
+/// answer for a district with no arrivals.
 class MandiPriceBoard {
   const MandiPriceBoard({required this.prices, required this.isLive});
 
-  const MandiPriceBoard.live(this.prices) : isLive = true;
-
   final List<MandiPrice> prices;
-
-  /// False when the national feed failed and [prices] holds operator-entered
-  /// rows only. An empty list with [isLive] true is a different thing
-  /// entirely: the feed answered and there were simply no arrivals.
   final bool isLive;
 
-  bool get isPartial => !isLive && prices.isNotEmpty;
+  bool get isEmpty => prices.isEmpty;
 }
 
-/// Direction of the modal price against the previous published day.
-///
-/// [unknown] is distinct from [stable]: the backend only reports a direction
-/// once it holds an earlier price for the same market and commodity, and
-/// showing "unchanged" for a comparison that was never made would be a lie.
-enum PriceTrend { up, down, stable, unknown }
-
-/// One commodity's price in one mandi, as published by AGMARKNET.
-///
-/// The commodity is free text rather than an enum: the national feed carries
-/// several hundred commodities and it grows, so a closed set would silently
-/// drop whatever a farmer actually grows.
 class MandiPrice {
   const MandiPrice({
     required this.id,
@@ -47,27 +42,60 @@ class MandiPrice {
     this.variety,
     this.grade,
     this.previousModalPrice,
+    this.provenance = MandiPriceProvenance.unknown,
   });
 
-  /// Identifies the price series (market + commodity), stable across days.
   final String id;
+
+  /// As published upstream, in English. The source of truth for what produce
+  /// this quote is for — `crop` is only a best-effort classification of it.
   final String commodity;
   final String? variety;
   final String? grade;
+
   final String state;
   final String district;
   final String marketName;
+
+  /// Whole rupees per [unit], which the backend always reports as `quintal`.
   final int minPrice;
   final int maxPrice;
   final int modalPrice;
-
-  /// Always `quintal` for AGMARKNET, carried explicitly so the UI never
-  /// assumes a unit the feed did not state.
   final String unit;
 
-  /// The day the produce arrived at the mandi, which is the day the price
-  /// belongs to — not the moment the app fetched it.
+  /// The day the produce arrived at the mandi, normalised upstream to a
+  /// calendar date. Render it as a date, not a timestamp.
   final DateTime arrivalDate;
+
   final PriceTrend trend;
+
+  /// The previous point on this series, when one exists. Null on a first
+  /// sighting, which is also when [trend] is `unknown`.
   final int? previousModalPrice;
+
+  final MandiPriceProvenance provenance;
+
+  /// Best-effort classification of [commodity] into a staple the app can
+  /// translate and illustrate. Null for anything outside that shortlist, which
+  /// is the common case for the full AGMARKNET feed.
+  MandiCrop? get crop => cropForCommodity(commodity);
+
+  /// The view labels this as "last updated"; for a mandi quote the arrival day
+  /// is the only date that means anything to a farmer.
+  DateTime get updatedAt => arrivalDate;
+
+  static MandiCrop? cropForCommodity(String commodity) =>
+      switch (commodity.trim().toLowerCase()) {
+        'paddy' ||
+        'paddy(dhan)(common)' ||
+        'paddy(dhan)(basmati)' ||
+        'rice' => MandiCrop.paddy,
+        'wheat' => MandiCrop.wheat,
+        'maize' => MandiCrop.maize,
+        'mustard' || 'mustard seed' || 'rape seed' => MandiCrop.mustard,
+        'tomato' => MandiCrop.tomato,
+        'potato' => MandiCrop.potato,
+        'onion' => MandiCrop.onion,
+        _ => null,
+      };
 }

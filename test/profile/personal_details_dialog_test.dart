@@ -45,7 +45,9 @@ void main() {
 
       expect(find.text('Real Farmer'), findsWidgets);
 
-      await tester.tap(find.byKey(const Key('personal_details_tile')));
+      final personalDetails = find.byKey(const Key('personal_details_tile'));
+      await tester.ensureVisible(personalDetails);
+      await tester.tap(personalDetails);
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -90,9 +92,7 @@ void main() {
       expect(repository.userSaveCount, 1);
       expect(profileController.user?.fullName, 'Updated Farmer');
       expect(
-        tester
-            .widget<Text>(find.byKey(const Key('profile_header_name')))
-            .data,
+        tester.widget<Text>(find.byKey(const Key('profile_header_name'))).data,
         'Updated Farmer',
       );
       expect(
@@ -106,7 +106,8 @@ void main() {
       expect(find.textContaining('Kolkata'), findsOneWidget);
       expect(find.textContaining('West Bengal'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('personal_details_tile')));
+      await tester.ensureVisible(personalDetails);
+      await tester.tap(personalDetails);
       await tester.pumpAndSettle();
 
       expect(
@@ -141,66 +142,65 @@ void main() {
     },
   );
 
-  testWidgets(
-    'demo personal save refreshes header and summary immediately',
-    (tester) async {
-      final profileController = ProfileController(
-        _DelayedProfileRepository(),
-        demoMode: true,
-      );
-      final localeController = LocaleController.inMemory(
-        locale: const Locale('en'),
-      );
+  testWidgets('demo personal save refreshes header and summary immediately', (
+    tester,
+  ) async {
+    final profileController = ProfileController(
+      _DelayedProfileRepository(),
+      demoMode: true,
+    );
+    final localeController = LocaleController.inMemory(
+      locale: const Locale('en'),
+    );
 
-      await tester.pumpWidget(
-        ProfileScope(
-          controller: profileController,
-          child: LocaleScope(
-            controller: localeController,
-            child: const MaterialApp(
-              locale: Locale('en'),
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: [
-                AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              home: Scaffold(body: ProfilePage()),
-            ),
+    await tester.pumpWidget(
+      ProfileScope(
+        controller: profileController,
+        child: LocaleScope(
+          controller: localeController,
+          child: const MaterialApp(
+            locale: Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Scaffold(body: ProfilePage()),
           ),
         ),
-      );
+      ),
+    );
 
-      await tester.tap(find.byKey(const Key('personal_details_tile')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('personal_details_name')),
-        'Demo Updated Farmer',
-      );
-      await tester.tap(find.byKey(const Key('personal_details_save')));
-      await tester.pumpAndSettle();
+    final personalDetails = find.byKey(const Key('personal_details_tile'));
+    await tester.ensureVisible(personalDetails);
+    await tester.tap(personalDetails);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('personal_details_name')),
+      'Demo Updated Farmer',
+    );
+    await tester.tap(find.byKey(const Key('personal_details_save')));
+    await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('personal_details_save')), findsNothing);
-      expect(
-        tester
-            .widget<Text>(find.byKey(const Key('profile_header_name')))
-            .data,
-        'Demo Updated Farmer',
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('personal_details_tile')),
-          matching: find.text('Demo Updated Farmer'),
-        ),
-        findsOneWidget,
-      );
+    expect(find.byKey(const Key('personal_details_save')), findsNothing);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('profile_header_name'))).data,
+      'Demo Updated Farmer',
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('personal_details_tile')),
+        matching: find.text('Demo Updated Farmer'),
+      ),
+      findsOneWidget,
+    );
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      profileController.dispose();
-      localeController.dispose();
-    },
-  );
+    await tester.pumpWidget(const SizedBox.shrink());
+    profileController.dispose();
+    localeController.dispose();
+  });
 }
 
 class _DelayedProfileRepository implements ProfileRepository {
